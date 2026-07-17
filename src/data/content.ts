@@ -45,11 +45,11 @@ export type Metric = { num: string; label: string };
 export const profile = {
   name: "Aditi Chowdhuri",
   firstName: "Aditi",
-  role: "Software Engineer",
-  roleAccent: "Columbia MS CS",
+  role: "Forward Deployment Consultant",
+  roleAccent: "EXL",
   location: "New York, NY",
   tagline:
-    "Building full-stack products that put AI to work — from broker agents to fridge-scanning recipe engines.",
+    "Forward Deployment Consultant at EXL — turning full-stack and AI engineering into deployed products for the insurance industry.",
   phone: "+1 (917) 337-7109",
   email: "anc2207@columbia.edu",
   linkedin: "https://www.linkedin.com/in/aditi-chowdhuri/",
@@ -62,7 +62,7 @@ export const profile = {
 
 // Bullets and prose support {{...}} to render a highlighted (token-kw) span.
 export const aboutProse: string[] = [
-  "Columbia CS master's grad (GPA {{3.89}}) and full-stack engineer. Most recently at {{Okada & Company}}, building a real-estate platform with intelligent agents that automate broker workflows across {{1K+}} active listings. Before that: enterprise software at {{Bank of America}} and LLM-based code translation research at Columbia's ARISE Lab.",
+  "Columbia CS master's grad (GPA {{3.89}}) and full-stack engineer. Currently a {{Forward Deployment Consultant}} at EXL, embedding with insurance clients to ship AI-driven products. Previously built a broker-automation platform at {{Okada & Company}}, enterprise software at {{Bank of America}}, and LLM-based code translation research at Columbia's ARISE Lab.",
 ];
 
 export const aboutMuted =
@@ -127,11 +127,21 @@ export const techGroups: TechGroup[] = [
 
 export const timeline: TimelineEntry[] = [
   {
+    date: "2026 – Present",
+    badge: { label: "Current", type: "current" },
+    title: "Forward Deployment Consultant",
+    org: "EXL (ExlService.com, LLC) · Insurance · Band B2",
+    current: true,
+    bullets: [
+      "Forward Deployment Consultant in EXL's Insurance business, embedding with clients to deploy AI-driven solutions.",
+      "Bridging engineering and delivery — translating full-stack and LLM capabilities into production for insurance workflows."
+    ]
+  },
+  {
     date: "Sep 2025 – Dec 2025",
-    badge: { label: "Internship", type: "current" },
+    badge: { label: "Internship", type: "work" },
     title: "Software Engineer Intern",
     org: "Okada & Company · New York, NY",
-    current: true,
     bullets: [
       "Engineered a scalable real-estate platform in React — property management, broker collaboration, and workflow automation across {{1K+}} active listings.",
       "Designed distributed intelligent agents automating broker-client workflows: email triage, calendar-driven showings, automated follow-ups — broker efficiency up {{20%}}.",

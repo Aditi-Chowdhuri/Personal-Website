@@ -30,7 +30,7 @@ function buildCommands(print: (text: string, cls?: string) => void) {
   const cmdWhoami = () => {
     blank();
     print("Aditi Chowdhuri", "fn");
-    print("Software Engineer · New York, NY", "out");
+    print("Forward Deployment Consultant @ EXL · New York, NY", "out");
     print("Columbia MS CS · Ex-Bank of America · VIT Vellore", "dim");
   };
 
@@ -38,14 +38,14 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     blank();
     print("# about.txt", "accent");
     blank();
-    print("Building full-stack products that put AI to work — from broker agents", "out");
-    print("to fridge-scanning recipe engines.", "out");
+    print("Forward Deployment Consultant at EXL — turning full-stack and AI", "out");
+    print("engineering into deployed products for the insurance industry.", "out");
     blank();
-    print("Columbia CS master's grad and full-stack engineer. Most recently at", "out");
-    print("Okada & Company, building a real-estate platform with intelligent agents", "out");
-    print("automating broker workflows across 1K+ active listings. Previously shipped", "out");
-    print("enterprise software at Bank of America and researched LLM-based code", "out");
-    print("translation at Columbia's ARISE Lab.", "out");
+    print("Columbia CS master's grad and full-stack engineer. Currently embedding", "out");
+    print("with EXL insurance clients to ship AI-driven solutions. Previously built", "out");
+    print("a broker-automation platform at Okada & Company, enterprise software at", "out");
+    print("Bank of America, and LLM-based code translation research at Columbia's", "out");
+    print("ARISE Lab.", "out");
     blank();
     print("Let's talk React, LLM pipelines, or why the demo always breaks five", "dim");
     print("minutes before the meeting.", "dim");
@@ -54,6 +54,7 @@ function buildCommands(print: (text: string, cls?: string) => void) {
   const cmdExperience = () => {
     blank();
     const entries = [
+      { tag: "[current]", date: "2026 – Present", role: "Forward Deployment Consultant", org: "EXL" },
       { tag: "[intern]", date: "Sep 2025 – Dec 2025", role: "Software Engineer Intern", org: "Okada & Company" },
       { tag: "[work]", date: "Jun 2025 – Dec 2025", role: "Front-End Developer", org: "Remod (Columbia Build Lab)" },
       { tag: "[teaching]", date: "Sep 2024 – Dec 2025", role: "Teaching Assistant II", org: "Columbia University" },

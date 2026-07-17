@@ -296,6 +296,14 @@ function ResearchPage() {
   );
 }
 
+// Shows profile.jpg from public/ if it exists; falls back to initials if not.
+function Avatar() {
+  const [failed, setFailed] = useState(false);
+  const src = `${import.meta.env.BASE_URL}profile.jpg`;
+  if (failed) return <div className="avatar-initials">AC</div>;
+  return <img className="avatar" src={src} alt="Aditi Chowdhuri" onError={() => setFailed(true)} />;
+}
+
 function TreeFolder({ name, children }: { name: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   return (
@@ -384,7 +392,7 @@ export default function App() {
             <TreeFolder name="ADITI">
               <div className="profile-card">
                 <div className="avatar-wrap">
-                  <div className="avatar-initials">AC</div>
+                  <Avatar />
                   <span className="status-dot" />
                 </div>
                 <div className="profile-text">
@@ -514,7 +522,7 @@ export default function App() {
             <GitHubIcon size={11} />
             main
           </span>
-          <span className="status-item">Columbia MS CS · Software Engineer</span>
+          <span className="status-item">EXL · Forward Deployment Consultant</span>
         </div>
         <div className="status-right">
           <span className="status-item">React · Python · LLMs</span>
