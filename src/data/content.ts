@@ -165,9 +165,12 @@ export const timeline: TimelineEntry[] = [
     title: "Teaching Assistant II",
     org: "Columbia University, Dept. of Computer Science · New York, NY",
     bullets: [
-      "Course Assistant (Fall 2024), then Teaching Assistant II across five terms through Spring 2026.",
-      "TA for COMS 4111 (Databases), 4223 (Networks, Crowds & the Web), and 4705 (NLP) — supporting {{100+}} students.",
-      "Led office hours, review sessions, and project mentorship."
+      "Course Assistant (Fall 2024), then Teaching Assistant II across five terms through Spring 2026 — supporting {{100+}} students.",
+      "COMS 4111 — Introduction to Databases",
+      "COMS 4223 — Networks, Crowds, and the Web",
+      "COMS 4705 — Natural Language Processing",
+      "COMS 2132 — Intermediate Computing in Python",
+      "Led office hours, review sessions, and project mentorship across all courses."
     ]
   },
   {
