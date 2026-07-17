@@ -1,304 +1,526 @@
-import React, { useMemo, useState } from "react";
-import "./styles.css";
-import Section from "./components/Section";
-import Tabs from "./components/Tabs";
-import Card from "./components/Card";
-import Tag from "./components/Tag";
-import ButtonLink from "./components/ButtonLink";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Terminal from "./components/Terminal";
+import CommandPalette from "./components/CommandPalette";
 import {
-  profile,
-  nav,
-  about,
-  skills,
-  experience,
-  education,
-  projects,
-  papers,
+  ArrowRightIcon,
+  BriefcaseIcon,
+  CodeIcon,
+  ExternalIcon,
+  FileIcon,
+  FocusIcon,
+  GitHubIcon,
+  LinkedInIcon,
+  MailIcon,
+  PhoneIcon,
+  PinIcon,
+  ProjectIcon,
+  ScholarIcon,
+  SearchIcon,
+  TerminalIcon,
+  UserIcon
+} from "./components/icons";
+import {
+  aboutMuted,
+  aboutProse,
   awards,
-  activities,
-  leadership
+  focusAreas,
+  metrics,
+  papers,
+  profile,
+  projects,
+  resumeUrl,
+  techGroups,
+  timeline
 } from "./data/content";
 
-function resumeUrl() {
-  return `${import.meta.env.BASE_URL}${profile.resumeFile}`;
+export type TabId = "about" | "experience" | "projects" | "research" | "terminal";
+
+const TABS: { id: TabId; label: string; icon: React.ReactElement }[] = [
+  { id: "about", label: "about.md", icon: <UserIcon size={12} stroke={2} /> },
+  { id: "experience", label: "experience.md", icon: <BriefcaseIcon size={12} stroke={2} /> },
+  { id: "projects", label: "projects.md", icon: <CodeIcon size={12} stroke={2} /> },
+  { id: "research", label: "research.md", icon: <ScholarIcon size={12} stroke={2} /> },
+  { id: "terminal", label: "terminal.sh", icon: <TerminalIcon /> }
+];
+
+// Renders {{...}} spans in content strings as highlighted keyword tokens.
+function hl(text: string): React.ReactNode {
+  const parts = text.split(/(\{\{.+?\}\})/g);
+  return parts.map((part, i) => {
+    const m = part.match(/^\{\{(.+)\}\}$/);
+    return m ? (
+      <span key={i} className="token-kw">
+        {m[1]}
+      </span>
+    ) : (
+      part
+    );
+  });
+}
+
+function LineNumbers({ contentRef, active }: { contentRef: React.RefObject<HTMLDivElement | null>; active: boolean }) {
+  const [count, setCount] = useState(40);
+
+  useEffect(() => {
+    if (!active) return;
+    const el = contentRef.current;
+    if (!el) return;
+    const update = () => setCount(Math.max(Math.ceil(el.scrollHeight / 24.5), 30));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [active, contentRef]);
+
+  return (
+    <div className="line-numbers">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i}>{i + 1}</div>
+      ))}
+    </div>
+  );
+}
+
+function EditorPage({ id, active, children }: { id: TabId; active: boolean; children: React.ReactNode }) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  return (
+    <article className={`page ${active ? "active" : ""}`} data-page={id}>
+      <LineNumbers contentRef={contentRef} active={active} />
+      <div className="page-content" ref={contentRef}>
+        {children}
+      </div>
+    </article>
+  );
+}
+
+function AboutPage() {
+  return (
+    <>
+      <div className="code-comment"># about.md</div>
+      <h2 className="page-title">{profile.name}</h2>
+      <p className="hero-sub">
+        {profile.role} · <span className="token-teal">{profile.roleAccent}</span> · {profile.location}
+      </p>
+
+      <div className="prose tight">
+        <p>{profile.tagline}</p>
+        {aboutProse.map((p, i) => (
+          <p key={i}>{hl(p)}</p>
+        ))}
+        <p className="muted-text">{aboutMuted}</p>
+      </div>
+
+      <div className="metrics-row">
+        {metrics.map((m) => (
+          <div className="metric" key={m.label}>
+            <span className="metric-num">{m.num}</span>
+            <span className="metric-label">{m.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="section-header">
+        <span className="code-comment">{"// focus areas"}</span>
+      </div>
+      <div className="cards-grid">
+        {focusAreas.map((f) => (
+          <div className="card" key={f.title}>
+            <div className="card-icon">
+              <FocusIcon name={f.icon} />
+            </div>
+            <h4>{f.title}</h4>
+            <p>{f.description}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="section-header">
+        <span className="code-comment">{"// stack"}</span>
+      </div>
+      <div className="tech-section">
+        {techGroups.map((g) => (
+          <div className="tech-group" key={g.label}>
+            <span className="tech-group-label">{g.label}</span>
+            <div className="tech-tags">
+              {g.items.map((item) => (
+                <span key={item} className={`tag tag-${g.color}`}>
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ExperiencePage({ active }: { active: boolean }) {
+  const [shown, setShown] = useState(0);
+  const [lineDrawn, setLineDrawn] = useState(false);
+
+  useEffect(() => {
+    if (!active) return;
+    const timers: ReturnType<typeof setTimeout>[] = timeline.map((_, i) =>
+      setTimeout(() => setShown((s) => Math.max(s, i + 1)), 80 + i * 90)
+    );
+    timers.push(setTimeout(() => setLineDrawn(true), 150));
+    return () => timers.forEach(clearTimeout);
+  }, [active]);
+
+  return (
+    <>
+      <div className="code-comment"># experience.md</div>
+      <h2 className="page-title">Timeline</h2>
+
+      <div className={`timeline ${lineDrawn ? "line-drawn" : ""}`}>
+        {timeline.map((item, i) => (
+          <div
+            key={`${item.title}-${item.date}`}
+            className={`timeline-item ${item.current ? "current" : ""} ${i < shown ? "visible" : ""}`}
+          >
+            <div className="timeline-dot" />
+            <div className="timeline-body">
+              <div className="tl-meta">
+                <span className="tl-date">{item.date}</span>
+                <span className={`tl-badge badge-${item.badge.type}`}>{item.badge.label}</span>
+              </div>
+              <h3 className="tl-title">{item.title}</h3>
+              <p className="tl-org">{item.org}</p>
+              {item.bullets.length > 0 && (
+                <ul className="tl-bullets">
+                  {item.bullets.map((b, j) => (
+                    <li key={j}>{hl(b)}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ProjectsPage() {
+  return (
+    <>
+      <div className="code-comment"># projects.md</div>
+      <h2 className="page-title">Projects</h2>
+
+      <div className="projects-grid">
+        {projects.map((p) => (
+          <div key={p.name} className={`project-card ${p.highlight ? "project-card-highlight" : ""}`}>
+            <div className="project-card-header">
+              <ProjectIcon name={p.icon} />
+              <h3>{p.name}</h3>
+              {p.badge && <span className={`tl-badge badge-${p.badge.type}`}>{p.badge.label}</span>}
+              {p.href && (
+                <a href={p.href} target="_blank" rel="noreferrer" className="project-link-icon">
+                  <ExternalIcon />
+                </a>
+              )}
+            </div>
+            <p className="project-desc">{p.description}</p>
+            <div className="project-tags">
+              {p.tags.map((t) => (
+                <span key={t.label} className={`tag tag-${t.color}`}>
+                  {t.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="section-header">
+        <span className="code-comment">{"// hackathon wins"}</span>
+      </div>
+      <ul className="tl-bullets" style={{ marginBottom: 24 }}>
+        {awards.map((a) => (
+          <li key={a}>{a}</li>
+        ))}
+      </ul>
+
+      <div className="projects-footer">
+        <a href={profile.github} target="_blank" rel="noreferrer" className="view-all-link">
+          View all on GitHub
+          <ArrowRightIcon />
+        </a>
+      </div>
+    </>
+  );
+}
+
+function ResearchPage() {
+  return (
+    <>
+      <div className="code-comment"># research.md</div>
+      <h2 className="page-title">Research & Publications</h2>
+
+      <div className="prose tight">
+        <p>
+          Published research in <span className="token-teal">federated learning</span> and privacy-preserving
+          personalization, plus work on LLM-based code translation at Columbia's ARISE Lab.
+        </p>
+      </div>
+
+      <div className="projects-grid" style={{ gridTemplateColumns: "1fr" }}>
+        {papers.map((p) => (
+          <div key={p.doi} className="project-card">
+            <div className="project-card-header">
+              <ScholarIcon size={15} stroke={2} />
+              <h3>{p.title}</h3>
+              <a href={p.href} target="_blank" rel="noreferrer" className="project-link-icon">
+                <ExternalIcon />
+              </a>
+            </div>
+            <p className="project-desc">{p.venue}</p>
+            <div className="paper-doi">
+              DOI:{" "}
+              <a href={p.href} target="_blank" rel="noreferrer">
+                {p.doi}
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="projects-footer">
+        <a href={profile.googleScholar} target="_blank" rel="noreferrer" className="view-all-link">
+          View on Google Scholar
+          <ArrowRightIcon />
+        </a>
+      </div>
+    </>
+  );
+}
+
+function TreeFolder({ name, children }: { name: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className={`tree-folder ${open ? "open" : "closed"}`}>
+      <button className="tree-folder-header" onClick={() => setOpen((o) => !o)}>
+        <span className="chevron">▾</span>
+        <span className="folder-name">{name}</span>
+      </button>
+      <div className="tree-folder-contents">{children}</div>
+    </div>
+  );
 }
 
 export default function App() {
-  const [active, setActive] = useState<string>("about");
-  const [query, setQuery] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<TabId>("about");
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const filteredProjects = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return projects;
-    return projects.filter((p) => {
-      const hay = `${p.name} ${p.description} ${p.tags.join(" ")}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [query]);
+  const navigate = useCallback((tab: TabId) => setActiveTab(tab), []);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
 
-  function scrollTo(id: string) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    setActive(id);
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+      if (e.key === "Escape") setPaletteOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const breadcrumbLabel = activeTab === "terminal" ? "terminal.sh" : `${activeTab}.md`;
 
   return (
-    <div className="page">
-      <header className="hero">
-        <div className="heroInner">
-          <h1 className="heroName">{profile.name}</h1>
-
-          <div className="heroMeta">
-            <span className="metaItem">
-              <i className="bi bi-telephone" />
-              <span>{profile.phone}</span>
-            </span>
-            <span className="sep">|</span>
-            <span className="metaItem">
-              <i className="bi bi-envelope" />
-              <span>{profile.email}</span>
-            </span>
+    <>
+      <div className="app">
+        <div className="activity-bar">
+          <div className="activity-top">
+            <button
+              className={`activity-btn ${activeTab === "about" ? "active" : ""}`}
+              title="About"
+              onClick={() => navigate("about")}
+            >
+              <UserIcon />
+            </button>
+            <button
+              className={`activity-btn ${activeTab === "experience" ? "active" : ""}`}
+              title="Experience"
+              onClick={() => navigate("experience")}
+            >
+              <BriefcaseIcon />
+            </button>
+            <button
+              className={`activity-btn ${activeTab === "projects" ? "active" : ""}`}
+              title="Projects"
+              onClick={() => navigate("projects")}
+            >
+              <CodeIcon />
+            </button>
+            <button
+              className={`activity-btn ${activeTab === "research" ? "active" : ""}`}
+              title="Research"
+              onClick={() => navigate("research")}
+            >
+              <ScholarIcon size={22} />
+            </button>
           </div>
-
-          <div className="heroLinks">
-            <a className="iconLink" href={profile.linkedin} target="_blank" rel="noreferrer">
-              <i className="bi bi-linkedin" />
-              <span>LinkedIn</span>
+          <div className="activity-bottom">
+            <a href={profile.github} target="_blank" rel="noreferrer" className="activity-btn" title="GitHub">
+              <GitHubIcon />
             </a>
-            <span className="sep">|</span>
-            <a className="iconLink" href={profile.github} target="_blank" rel="noreferrer">
-              <i className="bi bi-github" />
-              <span>GitHub</span>
+            <a href={profile.linkedin} target="_blank" rel="noreferrer" className="activity-btn" title="LinkedIn">
+              <LinkedInIcon />
             </a>
-            <span className="sep">|</span>
-            <a className="iconLink" href={profile.googleScholar} target="_blank" rel="noreferrer">
-              <i className="fa-brands fa-google-scholar" />
-              <span>Google Scholar</span>
+            <a href={profile.googleScholar} target="_blank" rel="noreferrer" className="activity-btn" title="Google Scholar">
+              <ScholarIcon />
             </a>
           </div>
-
-          <div className="heroCtas">
-            <a className="btnPrimary" href={resumeUrl()} target="_blank" rel="noreferrer">
-              Download Resume
-            </a>
-          </div>
-
-          <Tabs items={nav} activeId={active} onClick={scrollTo} />
         </div>
-      </header>
 
-      <main className="content">
-        <Section id="about" title="About Me">
-          {about.map((p) => (
-            <p key={p} className="para">
-              {p}
-            </p>
-          ))}
-        </Section>
+        <aside className="sidebar">
+          <div className="sidebar-title">EXPLORER</div>
 
-        <Section id="skills" title="Skills">
-          <div className="skillsGrid">
-            {skills.map((g) => (
-              <Card key={g.group}>
-                <div className="cardTitle">{g.group}</div>
-                <div className="tags">
-                  {g.items.map((item) => (
-                    <Tag key={item}>{item}</Tag>
-                  ))}
+          <div className="file-tree">
+            <TreeFolder name="ADITI">
+              <div className="profile-card">
+                <div className="avatar-wrap">
+                  <div className="avatar-initials">AC</div>
+                  <span className="status-dot" />
                 </div>
-              </Card>
-            ))}
-          </div>
-        </Section>
-
-        <Section id="experience" title="Experience">
-          <div className="experienceList">
-            {experience.map((x) => (
-              <Card key={`${x.company}-${x.title}-${x.timeframe}`}>
-                <div className="expHeader">
-                  <div className="expLeft">
-                    <div className="expTitle">{x.title}</div>
-                    <div className="expCompany">{x.company}</div>
-                  </div>
-
-                  <div className="expRight">
-                    <div className="expTime">{x.timeframe}</div>
-                    <div className="expLoc">{x.location}</div>
-                  </div>
+                <div className="profile-text">
+                  <h1 className="profile-name">Aditi Chowdhuri</h1>
+                  <p className="profile-role">
+                    {profile.role} · <span className="token-teal">{profile.roleAccent}</span>
+                  </p>
                 </div>
+              </div>
+            </TreeFolder>
 
-                <ul className="list">
-                  {x.bullets.map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
-                </ul>
-              </Card>
-            ))}
+            <TreeFolder name="CONTACT">
+              <ul className="tree-list">
+                <li className="tree-item">
+                  <span className="tree-icon">
+                    <MailIcon />
+                  </span>
+                  <a href={`mailto:${profile.email}`}>{profile.email}</a>
+                </li>
+                <li className="tree-item">
+                  <span className="tree-icon">
+                    <PhoneIcon />
+                  </span>
+                  {profile.phone}
+                </li>
+                <li className="tree-item">
+                  <span className="tree-icon">
+                    <PinIcon />
+                  </span>
+                  {profile.location}
+                </li>
+              </ul>
+            </TreeFolder>
+
+            <TreeFolder name="LINKS">
+              <ul className="tree-list">
+                <li className="tree-item file">
+                  <span className="tree-icon">
+                    <GitHubIcon size={13} />
+                  </span>
+                  <a href={profile.github} target="_blank" rel="noreferrer">
+                    {profile.githubLabel}
+                  </a>
+                </li>
+                <li className="tree-item file">
+                  <span className="tree-icon">
+                    <LinkedInIcon size={13} />
+                  </span>
+                  <a href={profile.linkedin} target="_blank" rel="noreferrer">
+                    {profile.linkedinLabel}
+                  </a>
+                </li>
+                <li className="tree-item file">
+                  <span className="tree-icon">
+                    <ScholarIcon size={13} stroke={2} />
+                  </span>
+                  <a href={profile.googleScholar} target="_blank" rel="noreferrer">
+                    google-scholar
+                  </a>
+                </li>
+                <li className="tree-item file">
+                  <span className="tree-icon file-pdf">
+                    <FileIcon />
+                  </span>
+                  <a href={resumeUrl()} target="_blank" rel="noreferrer">
+                    resume.pdf
+                  </a>
+                </li>
+              </ul>
+            </TreeFolder>
           </div>
-        </Section>
+        </aside>
 
-        <Section id="education" title="Education">
-          <div className="educationList">
-            {education.map((e) => (
-              <Card key={`${e.school}-${e.timeframe}`}>
-                <div className="eduHeader">
-                  <div className="eduLeft">
-                    <div className="eduDegree">{e.degree}</div>
-                    <div className="eduSchool">{e.school}</div>
-                  </div>
-
-                  <div className="eduRight">
-                    <div className="eduTime">{e.timeframe}</div>
-                  </div>
-                </div>
-
-                <div className="eduMeta">{e.gpa}</div>
-
-                <div className="eduBlock">
-                  <div className="eduLabel">Relevant Coursework</div>
-                  <div className="tags">
-                    {e.coursework.map((c) => (
-                      <Tag key={c}>{c}</Tag>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="eduBlock">
-                  <div className="eduLabel">Honors</div>
-                  <ul className="list">
-                    {e.honors.map((h) => (
-                      <li key={h}>{h}</li>
-                    ))}
-                  </ul>
-                </div>
-              </Card>
+        <div className="editor-area">
+          <div className="tab-bar">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                className={`editor-tab ${tab.id === "terminal" ? "tab-terminal" : ""} ${activeTab === tab.id ? "active" : ""}`}
+                onClick={() => navigate(tab.id)}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
             ))}
+            <div className="tab-spacer" />
+            <button className="tab-palette-btn" title="Command Palette (⌘K)" onClick={() => setPaletteOpen(true)}>
+              <SearchIcon />
+              <span>⌘K</span>
+            </button>
           </div>
-        </Section>
 
-        <Section
-          id="projects"
-          title="Projects"
-          right={
-            <input
-              className="searchInput"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search projects..."
-            />
-          }
-        >
-          <div className="grid">
-            {filteredProjects.map((p) => (
-              <Card key={p.name}>
-                <div className="cardTitle">{p.name}</div>
-                <p className="para">{p.description}</p>
-
-                <div className="tags">
-                  {p.tags.map((t) => (
-                    <Tag key={t}>{t}</Tag>
-                  ))}
-                </div>
-
-                {p.links && p.links.length ? (
-                  <div className="actions">
-                    {p.links.map((l) => (
-                      <ButtonLink key={l.href} href={l.href}>
-                        {l.label}
-                      </ButtonLink>
-                    ))}
-                  </div>
-                ) : null}
-              </Card>
-            ))}
+          <div className="breadcrumb">
+            <span className="bc-root">portfolio</span>
+            <span className="bc-sep">›</span>
+            <span className="bc-current">{breadcrumbLabel}</span>
           </div>
-          {filteredProjects.length === 0 ? <div className="empty">No matching projects.</div> : null}
-        </Section>
 
-        <Section id="research" title="Research Papers">
-          <div className="grid">
-            {papers.map((p) => (
-              <Card key={p.doi}>
-                <div className="cardTitle">{p.title}</div>
-                <div className="cardSub">{p.venue}</div>
-                <div className="doiRow">
-                  <span className="doiLabel">DOI:</span> <span>{p.doi}</span>
-                </div>
-                <div className="actions">
-                  <ButtonLink href={p.href}>View Paper</ButtonLink>
-                </div>
-              </Card>
-            ))}
+          <div className="editor-content">
+            <EditorPage id="about" active={activeTab === "about"}>
+              <AboutPage />
+            </EditorPage>
+            <EditorPage id="experience" active={activeTab === "experience"}>
+              <ExperiencePage
+                key={activeTab === "experience" ? "active" : "inactive"}
+                active={activeTab === "experience"}
+              />
+            </EditorPage>
+            <EditorPage id="projects" active={activeTab === "projects"}>
+              <ProjectsPage />
+            </EditorPage>
+            <EditorPage id="research" active={activeTab === "research"}>
+              <ResearchPage />
+            </EditorPage>
+            <article className={`page page-terminal ${activeTab === "terminal" ? "active" : ""}`} data-page="terminal">
+              <Terminal active={activeTab === "terminal"} />
+            </article>
           </div>
-        </Section>
+        </div>
+      </div>
 
-        <Section id="awards" title="Awards">
-          <ul className="list">
-            {awards.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-        </Section>
+      <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={navigate} />
 
-        <Section id="activities" title="Extra-Curricular Activities">
-          <ul className="list">
-            {activities.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-        </Section>
-
-        <Section id="leadership" title="Leadership">
-          <div className="grid">
-            {leadership.map((l) => (
-              <Card key={l.org}>
-                <div className="cardTitle">{l.org}</div>
-                <div className="cardSub">{l.role}</div>
-                <ul className="list">
-                  {l.bullets.map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
-                </ul>
-              </Card>
-            ))}
-          </div>
-        </Section>
-
-        <Section id="contact" title="Contact">
-          <div className="contactGrid">
-            <Card>
-              <div className="cardTitle">Email</div>
-              <a className="contactLink" href={`mailto:${profile.email}`}>
-                {profile.email}
-              </a>
-            </Card>
-
-            <Card>
-              <div className="cardTitle">Mobile</div>
-              <a className="contactLink" href={`tel:${profile.phone}`}>
-                {profile.phone}
-              </a>
-            </Card>
-          </div>
-        </Section>
-
-        <footer className="footer">
-          <div className="muted">
-            <a href={profile.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn
-            </a>{" "}
-            |{" "}
-            <a href={profile.github} target="_blank" rel="noreferrer">
-              GitHub
-            </a>{" "}
-            |{" "}
-            <a href={profile.googleScholar} target="_blank" rel="noreferrer"> 
-              Google Scholar 
-            </a>
-          </div>
-        </footer>
-      </main>
-    </div>
+      <div className="status-bar">
+        <div className="status-left">
+          <span className="status-item">
+            <GitHubIcon size={11} />
+            main
+          </span>
+          <span className="status-item">Columbia MS CS · Software Engineer</span>
+        </div>
+        <div className="status-right">
+          <span className="status-item">React · Python · LLMs</span>
+          <span className="status-item">{profile.location}</span>
+        </div>
+      </div>
+    </>
   );
 }

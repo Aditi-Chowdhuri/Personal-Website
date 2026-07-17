@@ -1,10 +1,24 @@
-export type NavItem = { id: string; label: string };
+export type TagColor = "blue" | "purple" | "teal" | "orange";
+
+export type BadgeType = "current" | "work" | "research" | "edu";
+
+export type TimelineEntry = {
+  date: string;
+  badge: { label: string; type: BadgeType };
+  title: string;
+  org: string;
+  bullets: string[];
+  current?: boolean;
+};
 
 export type Project = {
   name: string;
+  icon: "brain" | "chart" | "shield" | "code" | "pencil" | "cpu";
+  badge?: { label: string; type: BadgeType };
   description: string;
-  tags: string[];
-  links?: { label: string; href: string }[];
+  tags: { label: string; color: TagColor }[];
+  href?: string;
+  highlight?: boolean;
 };
 
 export type Paper = {
@@ -14,238 +28,274 @@ export type Paper = {
   href: string;
 };
 
-export type Leadership = {
-  org: string;
-  role: string;
-  bullets: string[];
+export type FocusArea = {
+  icon: "code" | "brain" | "database" | "cloud";
+  title: string;
+  description: string;
 };
 
-export type SkillGroup = {
-  group: string;
+export type TechGroup = {
+  label: string;
+  color: TagColor;
   items: string[];
 };
 
-export type ExperienceItem = {
-  title: string;
-  company: string;
-  timeframe: string;
-  location: string;
-  bullets: string[];
-};
-
-export type EducationItem = {
-  degree: string;
-  timeframe: string;
-  school: string;
-  gpa: string;
-  coursework: string[];
-  honors: string[];
-};
+export type Metric = { num: string; label: string };
 
 export const profile = {
   name: "Aditi Chowdhuri",
+  firstName: "Aditi",
+  role: "Software Engineer",
+  roleAccent: "Columbia MS CS",
+  location: "New York, NY",
+  tagline:
+    "Building full-stack products that put AI to work — from broker agents to fridge-scanning recipe engines.",
   phone: "+1 (917) 337-7109",
   email: "anc2207@columbia.edu",
   linkedin: "https://www.linkedin.com/in/aditi-chowdhuri/",
+  linkedinLabel: "linkedin/aditi-chowdhuri",
   github: "https://github.com/Aditi-Chowdhuri",
+  githubLabel: "github/Aditi-Chowdhuri",
   googleScholar: "https://scholar.google.com/citations?user=IFqewkgAAAAJ&hl=en&oi=ao",
   resumeFile: "Aditi_CV.pdf"
 };
 
-export const nav: NavItem[] = [
-  { id: "about", label: "About" },
-  { id: "skills", label: "Skills" },
-  { id: "experience", label: "Experience" },
-  { id: "education", label: "Education" },
-  { id: "projects", label: "Projects" },
-  { id: "research", label: "Research" },
-  { id: "awards", label: "Awards" },
-  { id: "activities", label: "Extra-Curricular" },
-  { id: "leadership", label: "Leadership" },
-  { id: "contact", label: "Contact" }
+// Bullets and prose support {{...}} to render a highlighted (token-kw) span.
+export const aboutProse: string[] = [
+  "Columbia CS master's grad (GPA {{3.89}}) and full-stack engineer. Most recently at {{Okada & Company}}, building a real-estate platform with intelligent agents that automate broker workflows across {{1K+}} active listings. Before that: enterprise software at {{Bank of America}} and LLM-based code translation research at Columbia's ARISE Lab.",
 ];
 
-export const about: string[] = [
-  "I am a Computer Science graduate student at Columbia University with a strong background in software engineering, machine learning, and web development. With professional experience at Bank of America and other organizations, I've developed expertise in creating efficient AI solutions, optimizing application performance, and building user-centric interfaces.",
-  "My research focuses on federated learning, AI security, and enhancing LLMs. I'm passionate about developing innovative solutions that combine cutting-edge technology with practical applications."
+export const aboutMuted =
+  "Let's talk React, LLM pipelines, or why the demo always breaks five minutes before the meeting.";
+
+export const metrics: Metric[] = [
+  { num: "1K+", label: "listings automated" },
+  { num: "3", label: "published papers" },
+  { num: "100+", label: "students taught" },
+  { num: "40%", label: "reporting workload automated" }
 ];
 
-export const skills: SkillGroup[] = [
+export const focusAreas: FocusArea[] = [
   {
-    group: "Programming Languages",
-    items: ["Python", "Java", "C", "C++", "C#", "JavaScript", "TypeScript"]
+    icon: "code",
+    title: "Full-Stack Engineering",
+    description:
+      "Production apps end to end — React, Next.js, Angular front-ends with Node.js, FastAPI, and .NET services."
   },
   {
-    group: "Front-End",
-    items: ["ReactJS", "Angular", "HTML5", "CSS3", "TailwindCSS", "D3.js", "Bootstrap", "JSX", "Next.JS"]
+    icon: "brain",
+    title: "AI & LLMs",
+    description:
+      "LLM-powered pipelines, CLIP image detection, NLP for email intelligence, vision models for deepfake detection."
   },
   {
-    group: "Back-End",
-    items: ["Node.js", "Express.js", "Firebase", "MongoDB", "FastAPI", "Flask", ".Net", "SQL"]
+    icon: "database",
+    title: "Data & Databases",
+    description:
+      "PostgreSQL, MongoDB, MySQL — schema design, query optimization, ingestion pipelines. TA for Columbia's database courses."
   },
   {
-    group: "Tools",
-    items: ["Git", "Docker", "Figma", "GCP", "AWS (S3, EC2, RDS, SQS, SNS)", "Photoshop", "Firestore", "Jira", "Kubernetes", "Jenkins"]
+    icon: "cloud",
+    title: "Cloud & Infra",
+    description:
+      "AWS (S3, EC2, RDS, SQS, SNS), GCP, Docker, Kubernetes, Jenkins — shipping and scaling real deployments."
   }
 ];
 
-export const experience: ExperienceItem[] = [
+export const techGroups: TechGroup[] = [
   {
+    label: "languages",
+    color: "blue",
+    items: ["Python", "TypeScript", "JavaScript", "Java", "C++", "C#"]
+  },
+  {
+    label: "front-end",
+    color: "purple",
+    items: ["React", "Next.js", "Angular", "TailwindCSS", "D3.js"]
+  },
+  {
+    label: "back-end",
+    color: "teal",
+    items: ["Node.js", "FastAPI", "Flask", ".NET", "Express", "Firebase"]
+  },
+  {
+    label: "data / cloud",
+    color: "orange",
+    items: ["PostgreSQL", "MongoDB", "SQL", "AWS", "GCP", "Docker", "Kubernetes"]
+  }
+];
+
+export const timeline: TimelineEntry[] = [
+  {
+    date: "Sep 2025 – Dec 2025",
+    badge: { label: "Internship", type: "current" },
     title: "Software Engineer Intern",
-    company: "Okada & Company",
-    timeframe: "Sep 2025 – Dec 2025",
-    location: "New York, US",
+    org: "Okada & Company · New York, NY",
+    current: true,
     bullets: [
-      "Engineered a scalable real-estate platform in React, integrating modules for property management, broker collaboration, and workflow automation across 1K+ active listings",
-      "Designed distributed intelligent agents to automate broker-client workflows: prioritized high-volume email streams, scheduled property showings via shared calendars, and generated automated follow-ups",
-      "Consolidated property, space, and inquiry data into a centralized dashboard, reducing manual input and increasing broker operational efficiency by 20%",
-      "Optimized system usability with responsive UIs and real-time task automation (kanban pipelines + voice-driven commands), and transformed the platform into a Progressive Web App (PWA) to enable offline access and mobile-first engagement"
+      "Engineered a scalable real-estate platform in React — property management, broker collaboration, and workflow automation across {{1K+}} active listings.",
+      "Designed distributed intelligent agents automating broker-client workflows: email triage, calendar-driven showings, automated follow-ups — broker efficiency up {{20%}}.",
+      "Shipped kanban pipelines, voice-driven commands, and a PWA build for offline, mobile-first access."
     ]
   },
   {
+    date: "Jun 2025 – Dec 2025",
+    badge: { label: "Work", type: "work" },
     title: "Front-End Developer (Columbia Build Lab)",
-    company: "Remod",
-    timeframe: "Jun 2025 – Dec 2025",
-    location: "New York, US",
+    org: "Remod · New York, NY",
     bullets: [
-      "Delivered a production-grade Next.js landing page for Remod’s AI remodeling platform home-viz.com, improving performance and user conversion across devices",
-      "Built secure multi-role onboarding flows with Supabase authentication and PostgreSQL, ensuring reliable user management at scale",
-      "Automated contractor data ingestion with a Python and Google Maps API pipeline, expanding location coverage by 40% and accelerating onboarding capacity",
-      "Augmented NYC contractor database by scraping and classifying inventory from contractor websites (material, use case, color) and implemented CLIP-based image detection to link rendered design outputs with local inventory"
+      "Delivered the production Next.js landing page for Remod's AI remodeling platform home-viz.com.",
+      "Built secure multi-role onboarding with Supabase auth + PostgreSQL; automated contractor ingestion with Python + Google Maps API, expanding coverage {{40%}}.",
+      "Implemented CLIP-based image detection linking rendered designs to local contractor inventory."
     ]
   },
   {
+    date: "Sep 2024 – Dec 2025",
+    badge: { label: "Teaching", type: "edu" },
     title: "Teaching Assistant II",
-    company: "Columbia University",
-    timeframe: "Sep 2024 – Dec 2025",
-    location: "New York, US",
+    org: "Columbia University · New York, NY",
     bullets: [
-      "Teaching assistant for COMS 4111 (Introduction to Databases), COMS 4223 (Networks, Crowds, and the Web), and COMS 4705 (Natural Language Processing); supported lectures, assignments, and exams for 100+ students",
-      "Led office hours, review sessions, and project mentorship, providing individualized guidance to strengthen student understanding and performance"
+      "TA for COMS 4111 (Databases), 4223 (Networks, Crowds & the Web), and 4705 (NLP) — supporting {{100+}} students.",
+      "Led office hours, review sessions, and project mentorship."
     ]
   },
   {
+    date: "Sep 2024 – Dec 2024",
+    badge: { label: "Research", type: "research" },
     title: "Research Intern",
-    company: "ARISE Lab, Columbia University",
-    timeframe: "Sep 2024 – Dec 2024",
-    location: "New York, US",
+    org: "ARISE Lab, Columbia University",
     bullets: [
-      "Curated and expanded the PrimeVal dataset to benchmark large language models in vulnerable code translation scenarios, enabling standardized and reproducible evaluation pipelines",
-      "Designed C-to-Rust translation workflows using LLMs to study automated migration toward memory-safe languages and assess security vulnerabilities",
-      "Conducted experiments on semantic understanding and reliability of LLM-based code translation, contributing to research on AI-assisted secure software development"
+      "Curated and expanded the PrimeVal dataset benchmarking LLMs on vulnerable code translation.",
+      "Designed C-to-Rust translation workflows with LLMs to study migration toward memory-safe languages."
     ]
   },
   {
+    date: "Aug 2024 – Dec 2025",
+    badge: { label: "Education", type: "edu" },
+    title: "M.S. Computer Science",
+    org: "Columbia University · GPA 3.89/4.0",
+    bullets: [
+      "Courses: Advanced Database Systems, NLP, User Interface Design, Algorithms for Data Science, Programming Languages & Translators."
+    ]
+  },
+  {
+    date: "Jun 2022 – Jul 2024",
+    badge: { label: "Work", type: "work" },
     title: "Software Engineer",
-    company: "Bank of America",
-    timeframe: "Jun 2022 – Jul 2024",
-    location: "Mumbai, IN",
+    org: "Bank of America · Mumbai, IN",
     bullets: [
-      "Scaled front-end development of CORA, a client onboarding and risk assessment portal in Angular, improving usability and driving a 30% increase in adoption",
-      "Engineered backend services in .NET to enable secure, cross-unit client communication workflows deployed enterprise-wide",
-      "Automated regulatory and operational reporting with Autosys job scheduling, reducing manual workloads by 40%+",
-      "Designed NLP-powered pipelines to extract and structure client email data for hedging strategies, cutting processing time by 25%"
+      "Scaled CORA, a client onboarding & risk assessment portal in Angular — adoption up {{30%}}.",
+      "Engineered .NET backend services for secure cross-unit client communication, deployed enterprise-wide.",
+      "Automated regulatory reporting with Autosys, cutting manual workloads {{40%+}}; built NLP pipelines structuring client email data for hedging strategies ({{25%}} faster processing)."
     ]
   },
   {
+    date: "Jul 2021 – Oct 2021",
+    badge: { label: "Internship", type: "work" },
     title: "Software Developer Intern",
-    company: "Tata Consultancy Services",
-    timeframe: "Jul 2021 – Oct 2021",
-    location: "Mumbai, IN",
+    org: "Tata Consultancy Services · Mumbai, IN",
     bullets: [
-      "Built and maintained scalable microservices with Spring Boot and Java, enhancing reliability and modularity of enterprise applications",
-      "Implemented data persistence and optimization strategies in MySQL and PostgreSQL, improving query performance and system responsiveness",
-      "Refactored core application logic, reducing runtime by 10% and increasing overall throughput"
+      "Built scalable Spring Boot microservices; optimized MySQL/PostgreSQL persistence, cutting runtime {{10%}}."
     ]
   },
   {
+    date: "Aug 2020 – Dec 2020",
+    badge: { label: "Internship", type: "work" },
     title: "Web Developer Intern",
-    company: "Trikon Technologies",
-    timeframe: "Aug 2020 – Dec 2020",
-    location: "Noida, IN",
+    org: "Trikon Technologies · Noida, IN",
     bullets: [
-      "Rebuilt company website with ReactJS and Firebase, leading to a 35% faster load time and a 20% increase in mobile session duration",
-      "Strengthened user interactivity by integrating NodeJS REST APIs, improving information fetch speed by 30%"
-    ]
-  }
-];
-
-export const education: EducationItem[] = [
-  {
-    degree: "Master of Science in Computer Science",
-    timeframe: "2024 - 2025",
-    school: "Columbia University, New York, NY",
-    gpa: "CGPA: 3.89/4.0",
-    coursework: [
-      "Advanced Software Engineering",
-      "Analysis of Algorithms",
-      "User Interface Design",
-      "Programming Language and Translators",
-      "Advanced Database Systems"
-    ],
-    honors: [
-      "Teaching Assistant II for 4111 (Introduction to Databases), 4223 (Networks, Crowds, and the Web), 4705 (Natural Language Processing), and 2132 (Intermediate Computing in Python)"
+      "Rebuilt company site with React + Firebase — {{35%}} faster loads, {{20%}} longer mobile sessions."
     ]
   },
   {
-    degree: "Bachelor of Technology in Computer Science and Engineering",
-    timeframe: "2018 - 2022",
-    school: "Vellore Institute of Technology (VIT), Vellore, India",
-    gpa: "CGPA: 3.99/4.0",
-    coursework: [
-      "Data Structures and Algorithms",
-      "Database Management Systems",
-      "Data Visualization",
-      "Machine Learning",
-      "Internet and Web Programming"
-    ],
-    honors: ["Special Achievers and Achievers 2021"]
+    date: "2018 – 2022",
+    badge: { label: "Education", type: "edu" },
+    title: "B.Tech Computer Science & Engineering",
+    org: "Vellore Institute of Technology · GPA 3.99/4.0",
+    bullets: ["Special Achievers Award 2021."]
   }
 ];
 
 export const projects: Project[] = [
   {
     name: "Foodgasm",
+    icon: "brain",
+    badge: { label: "Featured", type: "current" },
+    highlight: true,
     description:
-      "Developed an AI-powered recipe platform using computer vision to detect fridge ingredients and LLMs for personalized recipe suggestions. Built with React.js, FastAPI, Microsoft Phi 3.5 Vision Instruct, and AI-driven calorie estimation for a seamless and intelligent user experience.",
-    tags: ["React.js", "FastAPI", "Computer Vision", "LLMs"]
+      "Full-stack recipe generator with a real-time computer vision pipeline — Microsoft Phi 3.5 Vision scans fridge inventory and recommends personalized meal plans with calorie estimates.",
+    tags: [
+      { label: "React", color: "purple" },
+      { label: "FastAPI", color: "teal" },
+      { label: "Phi 3.5 Vision", color: "blue" },
+      { label: "LLMs", color: "orange" }
+    ]
+  },
+  {
+    name: "Deepfake Detection with ViTs",
+    icon: "shield",
+    badge: { label: "Featured", type: "current" },
+    highlight: true,
+    description:
+      "Vision Transformer pipeline for detecting image forgeries and deepfakes — scalable training and inference on large image datasets.",
+    tags: [
+      { label: "Vision Transformers", color: "purple" },
+      { label: "PyTorch", color: "blue" },
+      { label: "Computer Vision", color: "orange" }
+    ]
   },
   {
     name: "Tutor AI",
+    icon: "chart",
     description:
-      "Developed an AI-based posture correction system using PoseNet, TensorFlow, and JavaScript to provide real-time feedback for physically demanding tasks. Integrated machine learning to analyze body alignment and offer personalized corrections. Used React.js for the user interface, ensuring a seamless and interactive learning experience.",
-    tags: ["React.js", "PoseNet", "TensorFlow", "JavaScript"]
+      "Real-time posture correction with PoseNet + TensorFlow in a React interface — analyzes body alignment and gives adaptive feedback.",
+    tags: [
+      { label: "PoseNet", color: "purple" },
+      { label: "TensorFlow", color: "blue" },
+      { label: "React", color: "teal" }
+    ]
   },
   {
-    name: "Baby Shield",
+    name: "BabyShield",
+    icon: "cpu",
     description:
-      "Created a monitoring system to prevent SIDS (Sudden Infant Death Syndrome) in newborns using TensorFlow and IoT devices.",
-    tags: ["TensorFlow", "IoT"]
-  },
-  {
-    name: "Justice",
-    description:
-      "Built a safety device and app with a Taser, hidden camera, and SOS functionality for emergency situations.",
-    tags: ["Hardware", "Mobile App", "Safety"]
+      "IoT infant monitoring to help prevent SIDS — Raspberry Pi, MLX90614 sensors, and PoseNet posture detection with a Flask dashboard for live video, temperature, and parental alerts.",
+    tags: [
+      { label: "Raspberry Pi", color: "orange" },
+      { label: "IoT", color: "teal" },
+      { label: "Flask", color: "blue" }
+    ]
   },
   {
     name: "Visual Hertz",
-   description:
-      "Developed a platform to assist auditory-impaired students in classrooms through visual cues and real-time captioning.",
-    tags: ["Accessibility", "Real-time Captioning"]
+    icon: "pencil",
+    description:
+      "AR-enabled web app converting live classroom audio to real-time captions for deaf students — Google Speech-to-Text on Raspberry Pi with recordings and quizzes.",
+    tags: [
+      { label: "Speech-to-Text", color: "purple" },
+      { label: "OpenCV", color: "blue" },
+      { label: "Accessibility", color: "teal" }
+    ]
   },
   {
     name: "COVID-19 Tracker",
+    icon: "code",
     description:
-      "Created a real-time tracking website for SARS-CoV-2 virus progression using ReactJS and Firebase with interactive visualizations.",
-    tags: ["React.js", "Firebase", "Data Viz"]
-  },
-  {
-    name: "Memory++",
-    description:
-      "Designed an app to help dementia patients with to-do lists and reminders using machine learning for personalized recommendations.",
-    tags: ["Machine Learning", "Product Design"]
+      "Real-time SARS-CoV-2 progression tracker with interactive visualizations, built on React and Firebase.",
+    tags: [
+      { label: "React", color: "purple" },
+      { label: "Firebase", color: "teal" },
+      { label: "Data Viz", color: "orange" }
+    ]
   }
+];
+
+export const awards: string[] = [
+  "SheHacks 2021 — Overall 1st Prize + Best use of Hardware (70 teams)",
+  "WiCS 2021 — Overall 2nd Prize + Best use of Hardware (100 teams)",
+  "UNIHack 2020 — Overall 2nd place (50 teams)",
+  "yuHacks 2021 — Best use of Google Cloud (50 teams)",
+  "Women Techies 2019 — Winner, 1st place"
 ];
 
 export const papers: Paper[] = [
@@ -263,29 +313,12 @@ export const papers: Paper[] = [
   },
   {
     title: "Suraksha: The Ultimate Self-Defense Kit for Women",
-    venue: "International Journal Of Engineering Research & Technology (IJERT), Volume 12, Issue 02 (February 2023)",
-    doi: "10.17577/IJERTV12IS020039",
-    href: "https://www.ijert.org/suraksha-the-ultimate-self-defense-kit-for-women"
+    venue: "International Journal of Engineering Research & Technology (IJERT), Vol. 12, Issue 02",
+    doi: "10.5281/zenodo.18397521",
+    href: "https://doi.org/10.5281/zenodo.18397521"
   }
 ];
 
-export const awards: string[] = [
-  "UNIHack 2020: Overall 2nd place (50 teams)",
-  "Women Techies 2019: Winner 1st place",
-  "yuHacks 2021: Best use of Google Cloud (50 teams)",
-  "WiCS 2021: Overall 2nd Prize and Best use of Hardware (100 teams)",
-  "SheHacks 2021: Overall 1st Prize and Best use of Hardware (70 teams)"
-];
-
-export const activities: string[] = [
-  "Blogging on Medium (examples: Introducing Firestore for Web-Apps and Firestore-Storing, Deleting, and Querying Data)",
-  "Reviewing IEEE papers, providing feedback to authors and editors"
-];
-
-export const leadership: Leadership[] = [
-  {
-    org: "roboVITics (Official robotics club of VIT)",
-    role: "Event Organizer and Web Dev Head",
-    bullets: ["Led the Web Development team and orchestrated a successful international hackathon"]
-  }
-];
+export function resumeUrl(): string {
+  return `${import.meta.env.BASE_URL}${profile.resumeFile}`;
+}
