@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="24" fill="#1b4aa0"></rect>
-  <text x="60" y="74" text-anchor="middle" font-size="52" font-family="Arial" fill="white">AC</text>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7c6ff7"/>
+      <stop offset="1" stop-color="#4ec9b0"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="26" fill="#0a0a0a"/>
+  <rect x="8" y="8" width="104" height="104" rx="20" fill="url(#g)"/>
+  <text x="60" y="80" text-anchor="middle" font-size="56" font-weight="600" font-family="'JetBrains Mono', 'Cascadia Code', monospace" fill="#0a0a0a">AC</text>
 </svg>
