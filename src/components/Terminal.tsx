@@ -56,8 +56,8 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     const entries = [
       { tag: "[current]", date: "2026 – Present", role: "Forward Deployment Consultant", org: "EXL" },
       { tag: "[intern]", date: "Sep 2025 – Dec 2025", role: "Software Engineer Intern", org: "Okada & Company" },
-      { tag: "[work]", date: "Jun 2025 – Dec 2025", role: "Front-End Developer", org: "Remod (Columbia Build Lab)" },
-      { tag: "[teaching]", date: "Sep 2024 – Dec 2025", role: "Teaching Assistant II", org: "Columbia University" },
+      { tag: "[intern]", date: "Jun 2025 – Dec 2025", role: "Front-End Developer Intern", org: "Remod (Columbia Build Lab)" },
+      { tag: "[teaching]", date: "Sep 2024 – May 2026", role: "Teaching Assistant II", org: "Columbia University" },
       { tag: "[research]", date: "Sep 2024 – Dec 2024", role: "Research Intern", org: "ARISE Lab, Columbia" },
       { tag: "[edu]", date: "Aug 2024 – Dec 2025", role: "MS Computer Science", org: "Columbia University" },
       { tag: "[work]", date: "Jun 2022 – Jul 2024", role: "Software Engineer", org: "Bank of America" },

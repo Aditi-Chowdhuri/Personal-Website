@@ -150,8 +150,8 @@ export const timeline: TimelineEntry[] = [
   },
   {
     date: "Jun 2025 – Dec 2025",
-    badge: { label: "Work", type: "work" },
-    title: "Front-End Developer (Columbia Build Lab)",
+    badge: { label: "Internship", type: "work" },
+    title: "Front-End Developer Intern (Columbia Build Lab)",
     org: "Remod · New York, NY",
     bullets: [
       "Delivered the production Next.js landing page for Remod's AI remodeling platform home-viz.com.",
@@ -160,11 +160,12 @@ export const timeline: TimelineEntry[] = [
     ]
   },
   {
-    date: "Sep 2024 – Dec 2025",
+    date: "Sep 2024 – May 2026",
     badge: { label: "Teaching", type: "edu" },
     title: "Teaching Assistant II",
-    org: "Columbia University · New York, NY",
+    org: "Columbia University, Dept. of Computer Science · New York, NY",
     bullets: [
+      "Course Assistant (Fall 2024), then Teaching Assistant II across five terms through Spring 2026.",
       "TA for COMS 4111 (Databases), 4223 (Networks, Crowds & the Web), and 4705 (NLP) — supporting {{100+}} students.",
       "Led office hours, review sessions, and project mentorship."
     ]

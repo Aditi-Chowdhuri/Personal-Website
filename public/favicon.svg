@@ -6,6 +6,7 @@
     </linearGradient>
   </defs>
   <rect width="120" height="120" rx="26" fill="#0a0a0a"/>
-  <rect x="8" y="8" width="104" height="104" rx="20" fill="url(#g)"/>
-  <text x="60" y="80" text-anchor="middle" font-size="56" font-weight="600" font-family="'JetBrains Mono', 'Cascadia Code', monospace" fill="#0a0a0a">AC</text>
+  <rect x="7" y="7" width="106" height="106" rx="21" fill="none" stroke="url(#g)" stroke-width="5"/>
+  <polyline points="34,44 52,60 34,76" fill="none" stroke="url(#g)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="62" y1="78" x2="88" y2="78" stroke="url(#g)" stroke-width="9" stroke-linecap="round"/>
 </svg>

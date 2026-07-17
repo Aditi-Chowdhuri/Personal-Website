@@ -297,11 +297,21 @@ function ResearchPage() {
 }
 
 // Shows profile.jpg from public/ if it exists; falls back to initials if not.
+// object-position focuses the round crop on the face in the graduation photo.
 function Avatar() {
   const [failed, setFailed] = useState(false);
   const src = `${import.meta.env.BASE_URL}profile.jpg`;
   if (failed) return <div className="avatar-initials">AC</div>;
-  return <img className="avatar" src={src} alt="Aditi Chowdhuri" onError={() => setFailed(true)} />;
+  return (
+    <span className="avatar">
+      <img
+        className="avatar-img"
+        src={src}
+        alt="Aditi Chowdhuri"
+        onError={() => setFailed(true)}
+      />
+    </span>
+  );
 }
 
 function TreeFolder({ name, children }: { name: string; children: React.ReactNode }) {
