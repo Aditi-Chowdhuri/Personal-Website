@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MLCEngineInterface } from "@mlc-ai/web-llm";
 import type { TabId } from "../App";
-import { docUrl, documents, profile } from "../data/content";
+import { docUrl, documents } from "../data/content";
 import type { Chunk } from "../chat/knowledge";
-import { Retriever, tokenize, type Hit } from "../chat/retrieval";
+import { Retriever } from "../chat/retrieval";
+import {
+  attribute,
+  composeQuick,
+  DENIAL,
+  focusOrg,
+  groundingHits,
+  isThing,
+  namedInEvidence,
+  type Trace
+} from "../chat/answer";
 import {
   generateAnswer,
-  groundingHits,
   isDownloadError,
   loadLLM,
   MODELS,
@@ -14,13 +23,38 @@ import {
   probeGPU,
   resetLLM,
   warmUp,
-  type ChatTurn,
+  type AnswerLength,
+  type GenStats,
   type Tier
 } from "../chat/llm";
 import { answerIntent, type DocAction } from "../chat/intents";
 import { DownloadIcon, ExternalIcon, SparkleIcon } from "./icons";
 
-type Msg = { role: "user" | "assistant"; text: string; sources?: Chunk[]; actions?: DocAction[]; pending?: boolean };
+// What a detailed AI answer needs, kept with the short answer until someone expands it.
+type GenCtx = {
+  question: string;
+  sources: Chunk[];
+  prev?: string;
+  mentions: { term: string; chunk: Chunk }[];
+  /** The extractive detailed answer, used without the LLM or if generation fails. */
+  fallback: string;
+};
+
+type Msg = {
+  id: number;
+  role: "user" | "assistant";
+  /** The user's question, or the short answer. */
+  text: string;
+  long?: string;
+  longBusy?: boolean;
+  expandable?: boolean;
+  expanded?: boolean;
+  sources?: Chunk[];
+  actions?: DocAction[];
+  pending?: boolean;
+  trace?: Trace;
+  gen?: GenCtx;
+};
 type AiState = "off" | "unsupported" | "loading" | "warming" | "ready" | "error";
 
 // Questions recruiters and hiring managers typically open with.
@@ -28,12 +62,13 @@ const SUGGESTIONS = [
   "Give me a 30-second summary",
   "How many years of experience?",
   "What AI work has she shipped?",
-  "Has she used AWS in production?",
   "Why should we hire her?",
+  "How does this chatbot work?",
   "Download her resume"
 ];
 
 const AI_PREF_KEY = "ask-aditi.ai";
+const LENGTH_KEY = "ask-aditi.length";
 
 let retriever: Retriever | null = null;
 const getRetriever = () => (retriever ??= new Retriever());
@@ -41,74 +76,24 @@ const getRetriever = () => (retriever ??= new Retriever());
 // The site avoids em dashes; keep model output consistent with that.
 const noEmDash = (s: string) => s.replace(/\s*—\s*/g, ", ");
 
-// Small models often answer in a few words ("Yes, she has used Rust."): add the CV
-// lines behind the answer so a short reply still shows specifics.
-const DENIAL = /\b(doesn'?t|does not|isn'?t|is not|not|no)\b[^.]{0,40}\b(mention|mentioned|cover|covered|list|listed|include|included|information|indicate|specify|specified)\b/i;
+const fmtMs = (ms?: number) => (ms === undefined ? "" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 
-// Words too general to prove anything ("experience" appears everywhere).
-const VAGUE = new Set(["experience", "work", "worked", "working", "use", "used", "using", "know", "skill", "build", "built", "done", "ever", "familiar", "background", "job", "role", "project"]);
-
-/** Whether a specific term from the question appears word for word in the excerpts shown. */
-function namedInEvidence(question: string, hits: Hit[], r: Retriever): boolean {
-  const terms = r.knownTerms(question).filter((t) => !VAGUE.has(t));
-  if (!terms.length) return false;
-  return groundingHits(hits).some((h) => {
-    const toks = new Set(tokenize(`${h.chunk.title} ${h.chunk.text}`));
-    return terms.some((t) => toks.has(t));
-  });
-}
-
-// Verb forms ("created", "written", "improving") aren't evidence of anything missing from
-// the CV; a missing noun such as "git" or "langchain" is.
-const isThing = (t: string) => !/(ed|ing|en)$/.test(t);
-
-function withEvidence(answer: string, hits: Hit[]): string {
-  if (!answer || answer.length >= 90) return answer;
-  // Up to two lines; when a role summary repeats a bullet, keep the shorter, specific one.
-  const picked: Hit[] = [];
-  for (const h of groundingHits(hits)) {
-    const i = picked.findIndex((p) => h.chunk.snippet.includes(p.chunk.snippet) || p.chunk.snippet.includes(h.chunk.snippet));
-    if (i < 0) picked.push(h);
-    else if (h.chunk.snippet.length < picked[i].chunk.snippet.length) picked[i] = h;
-  }
-  const lines = picked.slice(0, 2).map((h) => `- ${h.chunk.snippet} **(${h.chunk.title})**`);
-  return lines.length ? [answer, "From her CV:", ...lines].join("\n") : answer;
-}
-
-function notInCv(terms: string[]): string {
-  const what = terms.length ? terms.map((t) => `"${t}"`).join(", ") : "that";
-  return `Aditi's CV doesn't mention ${what}. Try asking about her skills, roles, projects, research or education, or email her at ${profile.email}.`;
-}
-
-// Answer built from retrieved CV snippets alone, used when the LLM is off.
-function quickAnswer(question: string, hits: Hit[], r: Retriever): string {
-  const content = tokenize(question);
-  const unknown = r.unknownTerms(question);
-  const weak = hits.length === 0 || (hits.every((h) => h.bm25 === 0) && (hits[0]?.cosine ?? 0) < 0.72);
-  if (weak || (content.length > 0 && unknown.length === content.length && (hits[0]?.cosine ?? 0) < 0.78)) {
-    return notInCv(unknown);
-  }
-  const grounded = groundingHits(hits);
-  const lines = grounded.map((h) => `- ${h.chunk.snippet} **(${h.chunk.title})**`);
-  const yesNo = /^(has|have|did|does|do|is|was|can|any)\b/i.test(question.trim());
-  // A skill named in the question that is on her CV is a confident "yes".
-  const skillHit = grounded[0]?.chunk.title.startsWith("Skill · ") && grounded[0].bm25 > 0;
-  // ...and so is a specific term from the question that appears word for word in the CV.
-  const exact = skillHit || r.mentions(question).length > 0;
-  const intro = yesNo
-    ? exact
-      ? "Yes. Here's where it shows up in Aditi's CV:"
-      : "Here's the closest match in Aditi's CV:"
-    : "Here's what Aditi's CV says:";
-  return [intro, ...lines].join("\n");
-}
-
-// Minimal renderer for the answers: "- " bullets and **bold**.
-function RichText({ text }: { text: string }) {
+// Minimal renderer for answers: "- " bullets, **bold** and [n] citations.
+function RichText({ text, sources, onCite }: { text: string; sources?: Chunk[]; onCite?: (c: Chunk) => void }) {
   const inline = (s: string) =>
-    s.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
-      p.startsWith("**") && p.endsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : p
-    );
+    s.split(/(\*\*[^*]+\*\*|\[\d+\])/g).map((p, i) => {
+      if (p.startsWith("**") && p.endsWith("**")) return <strong key={i}>{p.slice(2, -2)}</strong>;
+      const c = p.match(/^\[(\d+)\]$/);
+      const src = c ? sources?.[Number(c[1]) - 1] : undefined;
+      if (c && src) {
+        return (
+          <button key={i} className="cite" onClick={() => onCite?.(src)} title={`Source ${c[1]}: ${src.title}`}>
+            {c[1]}
+          </button>
+        );
+      }
+      return p;
+    });
   const blocks: React.ReactNode[] = [];
   let list: string[] = [];
   const flush = () => {
@@ -135,6 +120,104 @@ function RichText({ text }: { text: string }) {
   return <>{blocks}</>;
 }
 
+// "How this was answered": the RAG pipeline for one reply, with real scores and timings.
+function TraceView({ t }: { t: Trace }) {
+  const used = t.hits?.filter((h) => h.used).length ?? 0;
+  const generated = !!t.generator && t.generator !== "extractive";
+  const steps = [
+    { name: "Route", on: true, note: t.route === "intent" ? `fixed answer: ${t.intent}` : "no fixed rule matched" },
+    { name: "Retrieve", on: t.route !== "intent", note: t.search ? `${t.search}, ${fmtMs(t.retrieveMs)}` : "" },
+    { name: "Ground", on: t.route === "retrieval", note: t.hits ? `${used} of ${t.hits.length} excerpts kept` : "" },
+    {
+      name: "Generate",
+      on: generated,
+      note: generated ? `${t.generator}, ${fmtMs(t.generateMs)}` : t.route === "retrieval" ? "extractive (no LLM)" : "not needed"
+    },
+    {
+      name: "Verify",
+      on: !!t.grounding,
+      note: t.grounding ? `${t.grounding.supported}/${t.grounding.total} sentences supported` : ""
+    }
+  ];
+  return (
+    <div className="trace">
+      <ol className="trace-steps">
+        {steps.map((s) => (
+          <li key={s.name} className={s.on ? "on" : ""} title={s.note}>
+            <span className="trace-step-name">{s.name}</span>
+            {s.note && <span className="trace-step-note">{s.note}</span>}
+          </li>
+        ))}
+      </ol>
+      {t.query && (
+        <div className="trace-row">
+          <span className="trace-k">query</span>
+          <span>
+            "{t.query}"{t.rewritten && <em> (follow-up: joined with the previous question)</em>}
+          </span>
+        </div>
+      )}
+      {t.terms && t.terms.length > 0 && (
+        <div className="trace-row">
+          <span className="trace-k">terms</span>
+          <span className="trace-terms">{t.terms.join(" · ")}</span>
+        </div>
+      )}
+      {t.hits && t.hits.length > 0 && (
+        <table className="trace-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>chunk</th>
+              <th title="Keyword relevance (BM25)">bm25</th>
+              <th title="Embedding similarity (bge-small, cosine)">cos</th>
+              <th title="Reciprocal rank fusion score (x100)">rrf</th>
+            </tr>
+          </thead>
+          <tbody>
+            {t.hits.map((h, i) => (
+              <tr key={i} className={h.used ? "" : "dropped"} title={h.used ? "Used as an excerpt" : "Dropped by the grounding filter"}>
+                <td>{i + 1}</td>
+                <td className="trace-title">{h.title}</td>
+                <td>{h.bm25.toFixed(1)}</td>
+                <td>{h.cosine ? h.cosine.toFixed(2) : "–"}</td>
+                <td>{(h.score * 100).toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {t.tokens && (
+        <div className="trace-row">
+          <span className="trace-k">tokens</span>
+          <span>
+            {t.tokens.prompt} in, {t.tokens.completion} out
+            {t.tokens.firstTokenS !== undefined && `, first token ${t.tokens.firstTokenS.toFixed(1)} s`}
+            {t.tokens.decodePerSec !== undefined && t.tokens.completion >= 8 && `, ${t.tokens.decodePerSec.toFixed(1)} tok/s`}
+          </span>
+        </div>
+      )}
+      {t.detail && (
+        <div className="trace-row">
+          <span className="trace-k">detailed</span>
+          <span>
+            {fmtMs(t.detail.generateMs)}
+            {t.detail.tokens && `, ${t.detail.tokens.completion} tokens`}, {t.detail.grounding.supported}/{t.detail.grounding.total} sentences
+            supported
+          </span>
+        </div>
+      )}
+      {t.guards.length > 0 && (
+        <ul className="trace-guards">
+          {t.guards.map((g, i) => (
+            <li key={i}>{g}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -146,16 +229,20 @@ type Props = {
 type NetInfo = { saveData?: boolean; effectiveType?: string };
 
 // Phones and data-saver or slow connections skip the ~35 MB semantic search model:
-// keyword search alone gets 39/40 of the recruiter eval questions right.
+// keyword search alone gets nearly all of the recruiter eval questions right.
 function dataSaver(): boolean {
   const c = (navigator as unknown as { connection?: NetInfo }).connection;
   return !!c?.saveData || /2g|3g/.test(c?.effectiveType ?? "") || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 }
 
+let nextId = 1;
+
 export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Props) {
   const [lite] = useState(dataSaver);
+  const [length, setLength] = useState<AnswerLength>(() => (localStorage.getItem(LENGTH_KEY) === "long" ? "long" : "short"));
   const [msgs, setMsgs] = useState<Msg[]>([
     {
+      id: 0,
       role: "assistant",
       text: "Hi! I'm Aditi's portfolio assistant. Ask about her experience, skills, projects or availability. I only answer from her resume and CV."
     }
@@ -173,6 +260,17 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
   const llmRef = useRef<MLCEngineInterface | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const msgsRef = useRef(msgs);
+  useEffect(() => {
+    msgsRef.current = msgs;
+  }, [msgs]);
+
+  const patch = (id: number, p: Partial<Msg>) => setMsgs((ms) => ms.map((m) => (m.id === id ? { ...m, ...p } : m)));
+
+  const chooseLength = (l: AnswerLength) => {
+    setLength(l);
+    localStorage.setItem(LENGTH_KEY, l);
+  };
 
   // Loads the model size that suits this GPU. If the GPU gives up (usually "device lost"
   // from running out of memory), it retries once with the lighter model and remembers that.
@@ -216,6 +314,22 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
     setAi("error");
   }, []);
 
+  // Generation failed mid-answer (usually "device lost"): drop the engine and reload with
+  // the lighter model if we weren't already on it.
+  const onGpuFailure = (err: unknown) => {
+    console.error(err);
+    resetLLM();
+    llmRef.current = null;
+    if (tier === "full") {
+      preferLite();
+      setSwitched(true);
+      void enableAi("lite");
+    } else {
+      setAiFail("gpu");
+      setAi("error");
+    }
+  };
+
   // Before the visitor opts in, show the size of the model this device would get,
   // or say up front that AI mode isn't available here.
   useEffect(() => {
@@ -245,6 +359,71 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onOpenChange]);
 
+  /** Streams the detailed AI answer for a reply, then verifies and cites it. */
+  async function generateLong(id: number, gen: GenCtx, trace?: Trace) {
+    const llm = llmRef.current;
+    if (!llm) {
+      patch(id, { long: gen.fallback });
+      return;
+    }
+    patch(id, { longBusy: true });
+    try {
+      const t0 = performance.now();
+      let text = "";
+      let stats: GenStats | undefined;
+      for await (const d of generateAnswer(llm, gen.question, gen.sources, {
+        length: "long",
+        prev: gen.prev,
+        mentions: gen.mentions,
+        onStats: (s) => (stats = s)
+      })) {
+        text += d;
+        patch(id, { long: noEmDash(text) });
+      }
+      const att = attribute(noEmDash(text.trim()), gen.sources);
+      const ok = att.text && !(att.total > 0 && att.supported === 0);
+      const guards = [...(trace?.guards ?? [])];
+      let long = ok ? att.text : gen.fallback;
+      if (!ok) guards.push("Detailed answer: no sentence was supported by the excerpts, so the CV lines are shown instead");
+      else {
+        if (att.dropped.length)
+          guards.push(`Detailed answer: removed ${att.dropped.length} unsupported sentence${att.dropped.length > 1 ? "s" : ""}: "${att.dropped.join('" "')}"`);
+        // A thin detailed answer (small models sometimes write one line): list the cited CV lines under it.
+        if (att.supported < 3) {
+          long = `${att.text}\nFrom her CV:\n${gen.fallback.split("\n").slice(1).join("\n")}`;
+          guards.push(`Detailed answer had ${att.supported} supported sentence${att.supported === 1 ? "" : "s"}, so the cited CV lines are listed under it`);
+        }
+      }
+      patch(id, {
+        long,
+        longBusy: false,
+        trace: trace && {
+          ...trace,
+          guards,
+          detail: { generateMs: performance.now() - t0, tokens: stats, grounding: { supported: att.supported, total: att.total } }
+        }
+      });
+    } catch (err) {
+      patch(id, { long: gen.fallback, longBusy: false });
+      onGpuFailure(err);
+    }
+  }
+
+  async function toggleDetail(id: number) {
+    const m = msgsRef.current.find((x) => x.id === id);
+    if (!m) return;
+    if (m.expanded) return patch(id, { expanded: false });
+    patch(id, { expanded: true });
+    if (m.long || m.longBusy || !m.gen) return;
+    if (busy || !(ai === "ready" && llmRef.current)) return patch(id, { long: m.gen.fallback });
+    setBusy(true);
+    try {
+      await generateLong(id, m.gen, m.trace);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function ask(question: string) {
     question = question.trim();
     if (!question) return;
@@ -255,76 +434,133 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
     setInput("");
     setBusy(true);
 
-    const history: ChatTurn[] = msgs
-      .slice(1)
-      .filter((m) => !m.pending)
-      .map((m) => ({ role: m.role, content: m.text }));
-    setMsgs((m) => [...m, { role: "user", text: question }, { role: "assistant", text: "", pending: true }]);
-
-    const update = (patch: Partial<Msg>) =>
-      setMsgs((m) => [...m.slice(0, -1), { ...m[m.length - 1], ...patch }]);
+    const prev = [...msgsRef.current].reverse().find((m) => m.role === "user" && m.id !== 0)?.text;
+    const id = nextId++;
+    setMsgs((m) => [...m, { id: nextId++, role: "user", text: question }, { id, role: "assistant", text: "", pending: true }]);
+    const detailed = length === "long";
 
     try {
       const r = getRetriever();
-      const lastUser = [...history].reverse().find((h) => h.role === "user")?.content;
-      // Follow-ups with nothing CV-specific of their own ("what about there?") borrow the previous question.
-      const query = lastUser && r.knownTerms(question).length === 0 ? `${lastUser} ${question}` : question;
       // Screening questions (visa, salary, availability, years, documents, contact...) and
-      // unknown employers get deterministic answers: never left to a model to guess.
+      // unknown employers get fixed answers: never left to a model to guess.
       const intent = answerIntent(question);
       if (intent) {
-        update({ text: intent.text, actions: intent.actions, pending: false });
+        patch(id, {
+          text: intent.short,
+          long: intent.long,
+          expandable: !!intent.long,
+          expanded: detailed && !!intent.long,
+          actions: intent.actions,
+          pending: false,
+          trace: { route: "intent", intent: intent.intent, guards: ["Matched a fixed rule: answered without retrieval or a model, so nothing can be invented"] }
+        });
         return;
       }
 
-      const hits = await r.search(query, 6);
-      const sources = groundingHits(hits).map((h) => h.chunk);
+      // Follow-ups with nothing CV-specific of their own ("what about there?") borrow the previous question.
+      const query = prev && r.knownTerms(question).length === 0 ? `${prev} ${question}` : question;
+      const t0 = performance.now();
+      // A question naming an organization searches deeper, so the filter has enough to keep.
+      const hits = await r.search(query, focusOrg(question) ? 12 : 6);
+      const retrieveMs = performance.now() - t0;
+      const grounded = groundingHits(hits, question);
+      const org = focusOrg(question);
+      const sources = grounded.map((h) => h.chunk);
+      const usedIds = new Set(sources.map((c) => c.id));
+      const trace: Trace = {
+        route: "retrieval",
+        query,
+        rewritten: query !== question,
+        terms: r.queryTerms(query),
+        search: r.status === "ready" ? "hybrid BM25 + embeddings (RRF)" : "keyword BM25",
+        hits: hits.map((h) => ({ title: h.chunk.title, bm25: h.bm25, cosine: h.cosine, score: h.score, used: usedIds.has(h.chunk.id) })),
+        guards: org ? [`The question names ${org.name}, so only excerpts about ${org.name} are used`] : [],
+        retrieveMs
+      };
 
-      // Nothing in the question appears anywhere in the CV: answer directly instead of letting a model guess.
-      const content = tokenize(question);
-      const unknown = r.unknownTerms(question);
-      if (content.length > 0 && unknown.length === content.length && (hits[0]?.cosine ?? 0) < 0.78) {
-        update({ text: notInCv(unknown), pending: false });
-      } else if (ai === "ready" && llmRef.current) {
-        try {
-          let text = "";
-          for await (const delta of generateAnswer(llmRef.current, question, hits, history, r.mentions(question))) {
-            text += delta;
-            update({ text: noEmDash(text) });
-          }
-          const answer = noEmDash(text.trim());
-          // Small models sometimes deny what the excerpts show ("her CV doesn't mention Rust").
-          // When a specific term from the question is in the excerpts word for word, trust the CV.
-          const contradicts = DENIAL.test(answer) && namedInEvidence(question, hits, r);
-          // ...and sometimes say "Yes" to a tool or topic that appears nowhere in the CV (Git, Agile).
-          const unsupportedYes = /^yes\b/i.test(answer) && unknown.some(isThing);
-          update({
-            text: !answer || contradicts || unsupportedYes ? quickAnswer(question, hits, r) : withEvidence(answer, hits),
-            sources,
-            pending: false
-          });
-        } catch (err) {
-          // Usually the GPU ran out of memory ("device lost"): answer this one from the CV
-          // directly, and reload with the lighter model if we weren't already on it.
-          console.error(err);
-          resetLLM();
-          llmRef.current = null;
-          update({ text: quickAnswer(question, hits, r), sources, pending: false });
-          if (tier === "full") {
-            preferLite();
-            setSwitched(true);
-            void enableAi("lite");
-          } else {
-            setAiFail("gpu");
-            setAi("error");
-          }
+      const quick = composeQuick(question, hits, r);
+      if (quick.kind === "not-in-cv") {
+        patch(id, {
+          text: quick.short,
+          pending: false,
+          trace: { ...trace, route: "not-in-cv", guards: ["No term from the question appears in the CV, so no answer is attempted"] }
+        });
+        return;
+      }
+
+      const llm = ai === "ready" ? llmRef.current : null;
+      if (!llm) {
+        patch(id, {
+          text: quick.short,
+          long: quick.long,
+          expandable: true,
+          expanded: detailed,
+          sources,
+          pending: false,
+          trace: { ...trace, generator: "extractive" }
+        });
+        return;
+      }
+
+      const gen: GenCtx = { question, sources, prev, mentions: r.mentions(question), fallback: quick.long ?? quick.short };
+      try {
+        const g0 = performance.now();
+        let text = "";
+        let stats: GenStats | undefined;
+        for await (const d of generateAnswer(llm, question, sources, {
+          length: "short",
+          prev,
+          mentions: gen.mentions,
+          onStats: (s) => (stats = s)
+        })) {
+          text += d;
+          patch(id, { text: noEmDash(text) });
         }
-      } else {
-        update({ text: quickAnswer(question, hits, r), sources, pending: false });
+        const raw = noEmDash(text.trim());
+        const att = attribute(raw, sources);
+        const guards: string[] = [...trace.guards];
+        let short = att.text;
+        if (!raw || (att.total > 0 && att.supported === 0)) {
+          guards.push("No generated sentence was supported by the excerpts, so the best CV line is shown instead");
+          short = quick.short;
+        } else if (att.total === 0) {
+          // e.g. a bare "Yes": nothing to verify or cite, so show the cited CV line behind it.
+          guards.push(`The model's answer ("${raw.slice(0, 40)}") had no checkable facts, so the cited CV line is shown instead`);
+          short = quick.short;
+        } else if (DENIAL.test(raw) && namedInEvidence(question, sources, r)) {
+          guards.push("The model said the CV doesn't cover this, but the question's term is in the excerpts: showing the CV line instead");
+          short = quick.short;
+        } else if (/^yes\b/i.test(raw) && r.unknownTerms(question).some(isThing)) {
+          guards.push(`The model said yes, but "${r.unknownTerms(question).join('", "')}" appears nowhere in the CV: showing the closest CV line instead`);
+          short = quick.short;
+        } else if (att.dropped.length) {
+          guards.push(`Removed ${att.dropped.length} unsupported sentence${att.dropped.length > 1 ? "s" : ""}: "${att.dropped.join('" "')}"`);
+        }
+        const done: Trace = {
+          ...trace,
+          generator: MODELS[tier].label,
+          generateMs: performance.now() - g0,
+          tokens: stats,
+          grounding: { supported: att.supported, total: att.total },
+          guards
+        };
+        patch(id, { text: short, sources, pending: false, expandable: true, expanded: detailed, gen, trace: done });
+        if (detailed) await generateLong(id, gen, done);
+      } catch (err) {
+        patch(id, {
+          text: quick.short,
+          long: quick.long,
+          expandable: true,
+          expanded: detailed,
+          sources,
+          pending: false,
+          trace: { ...trace, generator: "extractive", guards: ["The AI model stopped mid-answer, so this reply comes straight from the CV"] }
+        });
+        onGpuFailure(err);
       }
     } catch (err) {
       console.error(err);
-      update({ text: "Something went wrong answering that. Please try again.", pending: false });
+      patch(id, { text: "Something went wrong answering that. Please try again.", pending: false });
     } finally {
       setBusy(false);
     }
@@ -344,6 +580,8 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
       ? `AI answers · ${MODELS[tier].label} on your device`
       : `Quick answers · ${searchReady ? "semantic + keyword search" : lite ? "keyword search (data saver)" : "keyword search"}`;
 
+  const cite = (c: Chunk) => onNavigate(c.tab);
+
   return (
     <>
       {!open && (
@@ -362,9 +600,19 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
               </div>
               <div className="chat-mode">{modeLabel}</div>
             </div>
-            <button className="chat-close" onClick={() => onOpenChange(false)} aria-label="Close chat">
-              ×
-            </button>
+            <div className="chat-header-actions">
+              <div className="chat-length" role="group" aria-label="Default answer length">
+                <button aria-pressed={length === "short"} onClick={() => chooseLength("short")} title="Short answers first">
+                  Short
+                </button>
+                <button aria-pressed={length === "long"} onClick={() => chooseLength("long")} title="Open detailed answers automatically">
+                  Detailed
+                </button>
+              </div>
+              <button className="chat-close" onClick={() => onOpenChange(false)} aria-label="Close chat">
+                ×
+              </button>
+            </div>
           </header>
 
           {ai !== "ready" && (
@@ -372,8 +620,8 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
               {ai === "off" && (
                 <>
                   <span>
-                    Want full-sentence answers? Load an open-source LLM ({MODELS[tier].label}, {MODELS[tier].size},
-                    downloaded once). It runs privately in your browser.
+                    Want written answers? Load an open-source LLM ({MODELS[tier].label}, {MODELS[tier].size}, downloaded
+                    once). It runs privately in your browser.
                   </span>
                   <button className="btn btn-primary chat-ai-btn" onClick={() => enableAi()}>
                     Enable AI
@@ -420,8 +668,8 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
           )}
 
           <div className="chat-messages" ref={listRef}>
-            {msgs.map((m, i) => (
-              <div key={i} className={`chat-msg chat-${m.role}`}>
+            {msgs.map((m) => (
+              <div key={m.id} className={`chat-msg chat-${m.role}`}>
                 {m.pending && !m.text ? (
                   <span className="chat-typing">
                     <i />
@@ -429,8 +677,28 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
                     <i />
                   </span>
                 ) : (
-                  <RichText text={m.text} />
+                  <RichText text={m.text} sources={m.sources} onCite={cite} />
                 )}
+
+                {m.expandable && !m.pending && (
+                  <button className="chat-more" onClick={() => toggleDetail(m.id)} aria-expanded={!!m.expanded}>
+                    {m.expanded ? "Hide details" : "Detailed answer"}
+                  </button>
+                )}
+                {m.expanded && (
+                  <div className="chat-detail">
+                    {m.long ? (
+                      <RichText text={m.long} sources={m.sources} onCite={cite} />
+                    ) : (
+                      <span className="chat-typing">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {m.actions && m.actions.length > 0 && (
                   <div className="chat-actions">
                     {m.actions.map((a) =>
@@ -448,14 +716,25 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
                     )}
                   </div>
                 )}
-                {m.sources && m.sources.length > 0 && (
+                {m.sources && m.sources.length > 0 && !m.pending && (
                   <div className="chat-sources">
-                    {[...new Map(m.sources.map((s) => [s.title, s])).values()].map((s) => (
-                      <button key={s.id} className="chat-source" onClick={() => onNavigate(s.tab)} title={`Open ${s.tab}`}>
+                    {m.sources.map((s, i, all) => (
+                      <button key={s.id} className="chat-source" onClick={() => cite(s)} title={`${s.snippet.slice(0, 160)}…`}>
+                        <span className="chat-source-n">{i + 1}</span>
                         {s.title}
+                        {/* Several excerpts from one place: add their first words to tell them apart. */}
+                        {all.some((o) => o !== s && o.title === s.title) && (
+                          <span className="chat-source-snip">: {s.snippet.split(/\s+/).slice(0, 3).join(" ")}…</span>
+                        )}
                       </button>
                     ))}
                   </div>
+                )}
+                {m.trace && !m.pending && (
+                  <details className="chat-trace">
+                    <summary>How this was answered</summary>
+                    <TraceView t={m.trace} />
+                  </details>
                 )}
               </div>
             ))}
@@ -490,7 +769,7 @@ export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Prop
               ↵
             </button>
           </form>
-          <div className="chat-footnote">Answers come from Aditi's CV and may be imperfect. Your questions never leave your browser.</div>
+          <div className="chat-footnote">Answers come from Aditi's CV, with numbered sources. Your questions never leave your browser.</div>
         </section>
       )}
     </>

@@ -17,7 +17,7 @@ const STOP = new Set(
     "hers herself him his how i if in into is it its me my myself of on or our she so than that the their them " +
     "then there these they this those to too us was we were what when where which who whom why will with would " +
     "you your yours aditi chowdhuri ever any anything some something tell about please much many also just " +
-    "worked working work used use using know knows"
+    "worked working work used use using know knows shipped ship ships"
   ).split(" ")
 );
 
@@ -201,6 +201,11 @@ export class HybridSearch {
     return out;
   }
 
+  /** The search terms after tokenizing, stemming and synonym expansion. */
+  queryTerms(query: string): string[] {
+    return tokenize(query).flatMap((t) => syn(t) ?? [t]);
+  }
+
   /** Content words in the query that do appear in the CV. */
   knownTerms(query: string): string[] {
     return tokenize(query).filter((t) => (syn(t) ?? [t]).some((s) => this.bm25.has(s)));
@@ -361,6 +366,10 @@ export class Retriever {
 
   knownTerms(query: string) {
     return this.index.knownTerms(query);
+  }
+
+  queryTerms(query: string) {
+    return this.index.queryTerms(query);
   }
 
   unknownTerms(query: string) {

@@ -10,7 +10,8 @@ import { EMBED_DTYPE, EMBED_MODEL, INDEX_FILE } from "../src/chat/config";
 import { answerIntent } from "../src/chat/intents";
 import { buildChunks, embedText, indexHash } from "../src/chat/knowledge";
 import { HybridSearch, tokenize } from "../src/chat/retrieval";
-import { projectQuestion, roleQuestion } from "../src/chat/prompts";
+import { projectQuestion, roleQuestion, shortOrgName } from "../src/chat/prompts";
+import { attribute, composeQuick, focusOrg, groundingHits } from "../src/chat/answer";
 import { projects, timeline } from "../src/data/content";
 
 type Case =
@@ -69,6 +70,10 @@ const CASES: Case[] = [
   { q: "Security or compliance experience?", expect: /^(EXL .*FNOL|Strengths)/ },
   { q: "Why should we hire her?", intent: "strengths" },
   { q: "What makes her stand out?", intent: "strengths" },
+  { q: "How does this chatbot work?", intent: "how-it-works" },
+  { q: "What model powers this assistant?", intent: "how-it-works" },
+  { q: "Has she built a RAG system?", expect: /^(Project · Ask-Aditi|EXL|Skill · (LLM Agents|LangGraph)|Focus · AI)/ },
+  { q: "Does she understand LLMs?", expect: /^(Focus · AI|Skill · (LLM Agents|Claude|LangGraph)|Project · Ask-Aditi|ARISE|EXL|Strengths)/ },
   { q: "Has she managed a team of engineers?", intent: "management" },
   { q: "Was she a tech lead?", intent: "management" },
   { q: "What is her biggest achievement?", expect: /^(Strengths|Highlights|EXL)/ },
@@ -133,7 +138,7 @@ async function main() {
   const source = await loadVectors(search, fx);
   console.log(`${search.chunks.length} chunks, vectors: ${source}\n`);
 
-  let intentOk = 0, intentN = 0, hit = 0, retN = 0, rr = 0, nicOk = 0, nicN = 0;
+  let intentOk = 0, intentN = 0, hit = 0, retN = 0, rr = 0, nicOk = 0, nicN = 0, fmtOk = 0, fmtN = 0;
   const fails: string[] = [];
 
   for (const c of CASES) {
@@ -160,6 +165,20 @@ async function main() {
     retN++;
     const t = await fx([HybridSearch.queryText(c.q)], { pooling: "cls", normalize: true });
     const hits = search.rank(c.q, process.env.KEYWORD_ONLY ? null : (t.data as Float32Array).slice(), 6);
+
+    // Answer format: a short, cited answer, a detailed version, and "Yes" for skills on the CV.
+    const qa = composeQuick(c.q, hits, search);
+    const wantsYes = /^(has|does|do|any)\b/i.test(c.q) && c.expect.source.startsWith("^Skill ·");
+    const fmtProblems = [
+      qa.kind !== "answer" && "declined",
+      qa.short.length > 420 && `short answer is ${qa.short.length} chars`,
+      !/\[\d\]/.test(qa.short) && "short answer has no citation",
+      !qa.long && "no detailed answer",
+      wantsYes && !qa.short.startsWith("Yes") && "skill on CV but short answer doesn't say yes"
+    ].filter(Boolean);
+    fmtN++;
+    if (!fmtProblems.length) fmtOk++;
+    else fails.push(`FORMAT  "${c.q}" -> ${fmtProblems.join(", ")}`);
     const pos = hits.slice(0, 4).findIndex((h) => c.expect.test(h.chunk.title));
     if (pos >= 0) {
       hit++;
@@ -169,10 +188,56 @@ async function main() {
     }
   }
 
+  // Every fixed answer has a short form that fits in a glance.
+  for (const c of CASES) {
+    if (!("intent" in c)) continue;
+    const a = answerIntent(c.q);
+    fmtN++;
+    if (a && a.short.length <= 260) fmtOk++;
+    else fails.push(`FORMAT  "${c.q}" -> fixed short answer is ${a?.short.length ?? 0} chars`);
+  }
+
+  // Post-hoc citation: supported sentences are kept and cited, invented ones are removed.
+  const rustSrc = groundingHits(search.rank("Has she used Rust?", null, 6)).map((h) => h.chunk);
+  const bofaSrc = groundingHits(search.rank("What did she do at Bank of America?", null, 6)).map((h) => h.chunk);
+  const ATTR: { name: string; answer: string; src: typeof rustSrc; keep: number; drop: number }[] = [
+    { name: "true claim", answer: "Yes, she has used Rust for C-to-Rust translation research with LLMs.", src: rustSrc, keep: 1, drop: 0 },
+    { name: "invented employer", answer: "She managed a team of ten engineers at Google.", src: rustSrc, keep: 0, drop: 1 },
+    {
+      name: "mixed answer",
+      answer: "She scaled CORA, a client onboarding portal, raising adoption 30%. She also won a Turing Award.",
+      src: bofaSrc,
+      keep: 1,
+      drop: 1
+    },
+    { name: "paraphrase", answer: "At Bank of America she built .NET backend services for secure client communication.", src: bofaSrc, keep: 1, drop: 0 }
+  ];
+  let attrOk = 0;
+  for (const a of ATTR) {
+    const r = attribute(a.answer, a.src);
+    const good = r.supported === a.keep && r.dropped.length === a.drop && (a.keep === 0 || /\[\d\]/.test(r.text));
+    if (good) attrOk++;
+    else fails.push(`CITE    ${a.name}: kept ${r.supported}, dropped ${r.dropped.length} (want ${a.keep}/${a.drop}) -> "${r.text}"`);
+  }
+
+  // Metadata filter: a question naming an organization is grounded only in excerpts about it.
+  let orgOk = 0;
+  for (const t of timeline) {
+    const q = roleQuestion(t);
+    const org = shortOrgName(t.org);
+    const grounded = groundingHits(search.rank(q, null, focusOrg(q) ? 12 : 6), q);
+    const off = grounded.filter((h) => !`${h.chunk.title} ${h.chunk.text}`.includes(org.split(" ")[0]));
+    if (grounded.length && !off.length) orgOk++;
+    else fails.push(`ORG     "${q}" -> off-topic excerpts: ${off.map((h) => h.chunk.title).join(" | ") || "none found"}`);
+  }
+
   const pct = (a: number, b: number) => `${a}/${b} (${b ? Math.round((100 * a) / b) : 0}%)`;
   console.log(`Intent routing : ${pct(intentOk, intentN)}`);
   console.log(`Retrieval hit@4: ${pct(hit, retN)}   MRR: ${(retN ? rr / retN : 0).toFixed(2)}`);
   console.log(`Not-in-CV      : ${pct(nicOk, nicN)}`);
+  console.log(`Answer format  : ${pct(fmtOk, fmtN)}`);
+  console.log(`Citation check : ${pct(attrOk, ATTR.length)}`);
+  console.log(`Org grounding  : ${pct(orgOk, timeline.length)}`);
   if (fails.length) {
     console.log(`\nFailures:\n  ${fails.join("\n  ")}`);
     process.exitCode = 1; // fails the deploy in CI
