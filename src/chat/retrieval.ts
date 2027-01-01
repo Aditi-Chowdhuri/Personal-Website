@@ -48,7 +48,31 @@ const SYNONYMS: Record<string, string[]> = {
   contact: ["email", "linkedin", "contact"],
   email: ["email", "contact"],
   reach: ["email", "contact"],
-  hire: ["email", "contact"],
+  hire: ["strength", "hire"],
+  strongest: ["strength"],
+  strong: ["strength"],
+  strength: ["strength"],
+  best: ["strength"],
+  top: ["strength"],
+  achievement: ["strength", "highlight", "largest"],
+  impact: ["strength", "highlight", "faster", "cut"],
+  distributed: ["distributed", "queue", "sqs", "worker", "asynchronous", "architecture", "dead-letter"],
+  scalable: ["scalable", "scaled", "queue", "multi-worker"],
+  scale: ["scalable", "scaled", "queue", "multi-worker"],
+  scaling: ["scalable", "scaled", "queue", "multi-worker"],
+  architecture: ["architecture", "queue", "asynchronous", "worker"],
+  design: ["design", "designed", "architecture"],
+  performance: ["performance", "faster", "cut", "stall"],
+  optimization: ["optimized", "faster", "cut", "performance"],
+  optimize: ["optimized", "faster", "cut", "performance"],
+  rag: ["rag", "retrieval", "retrieval-augmented", "grounding"],
+  retrieval: ["retrieval", "rag", "search"],
+  industry: ["industries", "domain"],
+  industries: ["industries", "domain"],
+  domain: ["industries", "domain"],
+  finance: ["bank", "banking", "financial", "hedging"],
+  fintech: ["bank", "banking", "financial"],
+  banking: ["bank", "banking", "financial"],
   bofa: ["bank", "america"],
   boa: ["bank", "america"],
   tcs: ["tata", "consultancy"],
@@ -60,6 +84,20 @@ const SYNONYMS: Record<string, string[]> = {
   led: ["led", "owned", "mentorship"]
 };
 
+// Synonym lists tokenized like documents, keyed by the stemmed query word.
+let SYN_CACHE: Record<string, string[]> | null = null;
+function syn(t: string): string[] | undefined {
+  SYN_CACHE ??= Object.fromEntries(
+    Object.entries(SYNONYMS).map(([k, v]) => [stem(k), [...new Set(v.flatMap((x) => tokenize(x)))]])
+  );
+  return SYN_CACHE[t];
+}
+
+/** Light stemmer shared by documents, queries and synonym lists. */
+export function stem(t: string): string {
+  return t.length > 3 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t;
+}
+
 export function tokenize(text: string): string[] {
   // Keeps tech names like c++, c#, .net, node.js whole; splits on hyphens and slashes.
   const raw = text.toLowerCase().replace(/(^|[^a-z0-9])\.net\b/g, "$1dotnet").match(/[a-z0-9][a-z0-9+#.]*[a-z0-9+#]|[a-z0-9]/g) ?? [];
@@ -67,8 +105,7 @@ export function tokenize(text: string): string[] {
   for (let t of raw) {
     t = t.replace(/\.+$/, "");
     if (STOP.has(t)) continue;
-    if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) t = t.slice(0, -1);
-    out.push(t);
+    out.push(stem(t));
   }
   return out;
 }
@@ -119,12 +156,120 @@ class BM25 {
 
 const GENERIC = /^(Profile|About|Highlights|Experience overview|Focus ·)/;
 
+/**
+ * Pure hybrid search over the knowledge base (no workers, no network), so the same
+ * ranking runs in the browser and in the evaluation script (scripts/eval-rag.ts).
+ */
+export class HybridSearch {
+  private bm25: BM25;
+  vectors: Float32Array[] | null = null;
+
+  private skillTokens: (string[] | null)[];
+
+  constructor(readonly chunks: Chunk[]) {
+    this.bm25 = new BM25(chunks.map((c) => `${c.title} ${c.text}`));
+    this.skillTokens = chunks.map((c) => (c.title.startsWith("Skill · ") ? tokenize(c.title.slice(8)) : null));
+  }
+
+  /** Query text to embed (bge models want an instruction prefix on queries). */
+  static queryText(query: string) {
+    return QUERY_PREFIX + query;
+  }
+
+  /**
+   * Where specific (rare) query terms literally appear in the CV, e.g. "rust" ->
+   * the ARISE Lab C-to-Rust bullet. Gives the LLM an explicit anchor for yes/no questions.
+   */
+  mentions(query: string, max = 3): { term: string; chunk: Chunk }[] {
+    const out: { term: string; chunk: Chunk }[] = [];
+    const seen = new Set<string>();
+    for (const t of tokenize(query)) {
+      for (const term of syn(t) ?? [t]) {
+        const df = this.bm25.docFreq(term);
+        if (df === 0 || df > 6) continue; // skip absent and very common words
+        const chunk = this.chunks.find((c) => tokenize(c.snippet).includes(term) && c.snippet.length < 500);
+        if (chunk && !seen.has(chunk.id)) {
+          seen.add(chunk.id);
+          out.push({ term: t, chunk });
+        }
+        if (out.length >= max) return out;
+      }
+    }
+    return out;
+  }
+
+  /** Content words in the query that do appear in the CV. */
+  knownTerms(query: string): string[] {
+    return tokenize(query).filter((t) => (syn(t) ?? [t]).some((s) => this.bm25.has(s)));
+  }
+
+  /** Content words in the query that appear nowhere in the CV. */
+  unknownTerms(query: string): string[] {
+    return tokenize(query).filter((t) => t.length > 1 && !this.bm25.has(t) && !(syn(t) ?? []).some((s) => this.bm25.has(s)));
+  }
+
+  /** Ranks chunks for a query; `qVec` is the query embedding, or null for keyword-only search. */
+  rank(query: string, qVec: Float32Array | null, k = 6): Hit[] {
+    // A synonym entry replaces the word (list the word itself to keep it too).
+    const terms = tokenize(query).flatMap((t) => syn(t) ?? [t]);
+    const bm = this.bm25.score(terms);
+    const qTerms = new Set([...terms, ...tokenize(query)]);
+
+    let cos: number[] = new Array(this.chunks.length).fill(0);
+    if (qVec && this.vectors) {
+      cos = this.vectors.map((v) => {
+        let s = 0;
+        for (let i = 0; i < v.length; i++) s += v[i] * qVec[i];
+        return s;
+      });
+    }
+
+    // Reciprocal rank fusion of the two rankings.
+    const rankOf = (scores: number[]) => {
+      const order = scores.map((s, i) => [s, i] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]);
+      const r = new Map<number, number>();
+      order.forEach(([, i], pos) => r.set(i, pos));
+      return r;
+    };
+    const rb = rankOf(bm);
+    const rc = rankOf(cos);
+    const K = 30;
+    const fused = this.chunks.map((chunk, i) => {
+      let score = 0;
+      if (rb.has(i)) score += 1 / (K + rb.get(i)!);
+      if (rc.has(i)) score += 1 / (K + rc.get(i)!);
+      // Broad summaries match almost anything; let specific evidence rank first.
+      if (GENERIC.test(chunk.title)) score *= 0.8;
+      // A "Skill · X" chunk only ranks high when the question names that skill.
+      const skill = this.skillTokens[i];
+      if (skill && !skill.every((t) => qTerms.has(t))) score *= 0.5;
+      return { chunk, score, cosine: cos[i], bm25: bm[i] };
+    });
+    fused.sort((a, b) => b.score - a.score);
+
+    // Drop near-duplicates (e.g. a role summary and the bullet it already contains).
+    const picked: Hit[] = [];
+    const seen = new Set<string>();
+    for (const h of fused) {
+      if (h.score <= 0) break;
+      const toks = new Set(tokenize(h.chunk.snippet));
+      let overlap = 0;
+      toks.forEach((t) => seen.has(t) && overlap++);
+      if (toks.size > 0 && overlap / toks.size > 0.85) continue;
+      toks.forEach((t) => seen.add(t));
+      picked.push(h);
+      if (picked.length >= k) break;
+    }
+    return picked;
+  }
+}
+
 type EmbedStatus = "idle" | "loading" | "ready" | "error";
 
+/** Browser retriever: loads the prebuilt index and embeds queries in a Web Worker. */
 export class Retriever {
-  readonly chunks: Chunk[] = buildChunks();
-  private bm25 = new BM25(this.chunks.map((c) => `${c.title} ${c.text}`));
-  private vectors: Float32Array[] | null = null;
+  readonly index = new HybridSearch(buildChunks());
+  readonly chunks = this.index.chunks;
   private worker: Worker | null = null;
   private nextId = 1;
   private pending = new Map<number, (v: Float32Array[] | Error) => void>();
@@ -132,7 +277,7 @@ export class Retriever {
   status: EmbedStatus = "idle";
   onStatus: (s: EmbedStatus, progress?: number) => void = () => {};
 
-  /** Starts downloading the embedding model and embedding the knowledge base. */
+  /** Starts downloading the embedding model and loading the vector index. */
   warmUp(): Promise<void> {
     this.ready ??= this.init();
     return this.ready;
@@ -162,7 +307,7 @@ export class Retriever {
       const texts = this.chunks.map(embedText);
       // Prefer the index built at deploy time; the model is still needed for queries.
       const [prebuilt] = await Promise.all([this.loadIndex(texts), this.embed(["warm up"])]);
-      this.vectors = prebuilt ?? (await this.embedInBatches(texts));
+      this.index.vectors = prebuilt ?? (await this.embedInBatches(texts));
       this.setStatus("ready");
     } catch (err) {
       console.warn("Embedding model unavailable, using keyword search only.", err);
@@ -207,90 +352,27 @@ export class Retriever {
     });
   }
 
-  /**
-   * Where specific (rare) query terms literally appear in the CV, e.g. "rust" ->
-   * the ARISE Lab C-to-Rust bullet. Gives the LLM an explicit anchor for yes/no questions.
-   */
-  mentions(query: string, max = 3): { term: string; chunk: Chunk }[] {
-    const out: { term: string; chunk: Chunk }[] = [];
-    const seen = new Set<string>();
-    for (const t of tokenize(query)) {
-      for (const term of SYNONYMS[t] ?? [t]) {
-        const df = this.bm25.docFreq(term);
-        if (df === 0 || df > 6) continue; // skip absent and very common words
-        const chunk = this.chunks.find((c) => tokenize(c.snippet).includes(term) && c.snippet.length < 500);
-        if (chunk && !seen.has(chunk.id)) {
-          seen.add(chunk.id);
-          out.push({ term: t, chunk });
-        }
-        if (out.length >= max) return out;
-      }
-    }
-    return out;
+  mentions(query: string, max = 3) {
+    return this.index.mentions(query, max);
   }
 
-  /** Content words in the query that do appear in the CV. */
-  knownTerms(query: string): string[] {
-    return tokenize(query).filter((t) => (SYNONYMS[t] ?? [t]).some((s) => this.bm25.has(s)));
+  knownTerms(query: string) {
+    return this.index.knownTerms(query);
   }
 
-  /** Content words in the query that appear nowhere in the CV. */
-  unknownTerms(query: string): string[] {
-    return tokenize(query).filter((t) => t.length > 1 && !this.bm25.has(t) && !(SYNONYMS[t] ?? []).some((s) => this.bm25.has(s)));
+  unknownTerms(query: string) {
+    return this.index.unknownTerms(query);
   }
 
   async search(query: string, k = 6): Promise<Hit[]> {
-    // A synonym entry replaces the word (list the word itself to keep it too).
-    const terms = tokenize(query).flatMap((t) => SYNONYMS[t] ?? [t]);
-    const bm = this.bm25.score(terms);
-
-    let cos: number[] = new Array(this.chunks.length).fill(0);
-    if (this.status === "ready" && this.vectors) {
+    let q: Float32Array | null = null;
+    if (this.status === "ready" && this.index.vectors) {
       try {
-        const [q] = await this.embed([QUERY_PREFIX + query]);
-        cos = this.vectors.map((v) => {
-          let s = 0;
-          for (let i = 0; i < v.length; i++) s += v[i] * q[i];
-          return s;
-        });
+        [q] = await this.embed([HybridSearch.queryText(query)]);
       } catch {
         /* fall back to keyword scores */
       }
     }
-
-    // Reciprocal rank fusion of the two rankings.
-    const rank = (scores: number[]) => {
-      const order = scores.map((s, i) => [s, i] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]);
-      const r = new Map<number, number>();
-      order.forEach(([, i], pos) => r.set(i, pos));
-      return r;
-    };
-    const rb = rank(bm);
-    const rc = rank(cos);
-    const K = 30;
-    const fused = this.chunks.map((chunk, i) => {
-      let score = 0;
-      if (rb.has(i)) score += 1 / (K + rb.get(i)!);
-      if (rc.has(i)) score += 1 / (K + rc.get(i)!);
-      // Broad summaries match almost anything; let specific evidence rank first.
-      if (GENERIC.test(chunk.title)) score *= 0.8;
-      return { chunk, score, cosine: cos[i], bm25: bm[i] };
-    });
-    fused.sort((a, b) => b.score - a.score);
-
-    // Drop near-duplicates (e.g. a role summary and the bullet it already contains).
-    const picked: Hit[] = [];
-    const seen = new Set<string>();
-    for (const h of fused) {
-      if (h.score <= 0) break;
-      const toks = new Set(tokenize(h.chunk.snippet));
-      let overlap = 0;
-      toks.forEach((t) => seen.has(t) && overlap++);
-      if (toks.size > 0 && overlap / toks.size > 0.85) continue;
-      toks.forEach((t) => seen.add(t));
-      picked.push(h);
-      if (picked.length >= k) break;
-    }
-    return picked;
+    return this.index.rank(query, q, k);
   }
 }

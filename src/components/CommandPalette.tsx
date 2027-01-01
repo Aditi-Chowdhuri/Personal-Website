@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { downloadResume, profile, resumeUrl } from "../data/content";
+import { docUrl, downloadDoc, documents, profile } from "../data/content";
 import { SearchIcon } from "./icons";
 import type { TabId } from "../App";
 
@@ -30,8 +30,10 @@ function PaletteModal({ onClose, onNavigate, onAskAi }: Omit<Props, "open">) {
       { icon: "¶", label: "Research", hint: "research.md", action: () => onNavigate("research") },
       { icon: "$_", label: "Terminal", hint: "terminal.sh", action: () => onNavigate("terminal") },
       { icon: "✦", label: "Ask AI about Aditi", hint: "chat with her CV", action: onAskAi },
-      { icon: "↓", label: "Download CV", hint: "Aditi_Chowdhuri_CV.pdf", action: downloadResume },
-      { icon: "↗", label: "Open Resume", hint: "resume.pdf", action: () => window.open(resumeUrl(), "_blank") },
+      { icon: "↓", label: "Download Resume", hint: `${documents.resume.detail} · ${documents.resume.downloadName}`, action: () => downloadDoc("resume") },
+      { icon: "↓", label: "Download Full CV", hint: `${documents.cv.detail} · ${documents.cv.downloadName}`, action: () => downloadDoc("cv") },
+      { icon: "↗", label: "Open Resume", hint: "resume.pdf", action: () => window.open(docUrl("resume"), "_blank") },
+      { icon: "↗", label: "Open Full CV", hint: "cv.pdf", action: () => window.open(docUrl("cv"), "_blank") },
       { icon: "⌥", label: "GitHub", hint: "github.com/Aditi-Chowdhuri", action: () => window.open(profile.github, "_blank") },
       { icon: "in", label: "LinkedIn", hint: "linkedin.com/in/aditi-chowdhuri", action: () => window.open(profile.linkedin, "_blank") },
       { icon: "¶¶", label: "Google Scholar", hint: "scholar.google.com", action: () => window.open(profile.googleScholar, "_blank") },

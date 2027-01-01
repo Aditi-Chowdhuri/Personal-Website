@@ -59,9 +59,25 @@ export const profile = {
   github: "https://github.com/Aditi-Chowdhuri",
   githubLabel: "github/Aditi-Chowdhuri",
   googleScholar: "https://scholar.google.com/citations?user=IFqewkgAAAAJ&hl=en&oi=ao",
-  resumeFile: "Aditi_CV.pdf",
-  // File name the browser saves the CV as when downloaded.
-  resumeDownloadName: "Aditi_Chowdhuri_CV.pdf"
+};
+
+// Downloadable documents: a one-page resume for quick screening and the full CV.
+export type DocKey = "resume" | "cv";
+export const documents: Record<DocKey, { file: string; downloadName: string; label: string; detail: string; blurb: string }> = {
+  resume: {
+    file: "Aditi_Resume.pdf",
+    downloadName: "Aditi_Chowdhuri_Resume.pdf",
+    label: "Resume",
+    detail: "1 page",
+    blurb: "a one-page summary for quick screening"
+  },
+  cv: {
+    file: "Aditi_CV.pdf",
+    downloadName: "Aditi_Chowdhuri_CV.pdf",
+    label: "Full CV",
+    detail: "3 pages",
+    blurb: "every role, project and paper in detail"
+  }
 };
 
 // Bullets and prose support {{...}} to render a highlighted (token-kw) span.
@@ -166,11 +182,12 @@ export const timeline: TimelineEntry[] = [
         date: "Aug 2026 – Nov 2026",
         bullets: [
           "Largest single contributor ({{360}} merged commits); took the product from an in-memory prototype to a database-backed, queue-driven, monitored application with Compliance-approved security.",
-          "Built core LangGraph agents in the live pipeline: Validation, Orchestrator (AI-chosen next step with rule fallback), QA (automated extraction accuracy scoring) and Decision Support.",
+          "Built core LangGraph agents in the live pipeline: Validation (policy checks, duplicates, risk, propensity, reserve), Orchestrator (AI-chosen next step with rule fallback), QA (automated extraction accuracy scoring) and Decision Support.",
           "Scaled the platform on AWS with DynamoDB shared state, SQS multi-worker processing, dead-letter queues, retries and crash recovery; migrated storage to RDS PostgreSQL.",
           "Built the Jenkins CI/CD pipeline (build, test, security scan, EC2 deploy, smoke tests) and fixed backend tests that had never run in CI.",
           "Delivered security and governance for Compliance sign-off: encryption, session controls, consent and data-subject requests, legal holds, retention, append-only audit trail and fairness reports.",
-          "Added CloudWatch logging, metrics, alarms and automatic down detection; built the Next.js Claims Insights dashboard, live system status and AI quality reports."
+          "Reworked error handling in 10 phases and added CloudWatch logging, metrics, alarms and automatic down detection for services, servers and third-party dependencies.",
+          "Built the Next.js reporting UI: Claims Insights dashboard (KPIs vs. SLA), live system status and AI quality evaluation reports."
         ]
       }
     ]
@@ -274,6 +291,21 @@ export const timeline: TimelineEntry[] = [
 
 export const projects: Project[] = [
   {
+    name: "Ask-Aditi RAG Chatbot",
+    href: "https://github.com/Aditi-Chowdhuri/Personal-Website",
+    icon: "brain",
+    badge: { label: "New", type: "research" },
+    highlight: true,
+    description:
+      "The assistant on this site: retrieval-augmented Q&A over my CV with hybrid BM25 + bge-small embedding search, a vector index built at deploy time, grounding guards, and an open-source LLM (Qwen2.5 1.5B) running in the browser on WebGPU — no server.",
+    tags: [
+      { label: "RAG", color: "blue" },
+      { label: "WebLLM", color: "purple" },
+      { label: "Transformers.js", color: "teal" },
+      { label: "TypeScript", color: "orange" }
+    ]
+  },
+  {
     name: "Foodgasm",
     href: "https://github.com/Aditi-Chowdhuri/Foodgasm",
     icon: "brain",
@@ -350,6 +382,27 @@ export const projects: Project[] = [
   }
 ];
 
+// Recruiter-facing strengths for the chatbot. Each one is backed by a CV bullet.
+export const strengths: string[] = [
+  "End-to-end ownership: largest single contributor on EXL's FNOL claims platform (360 merged commits), and owned Name Clearance & Producer Validation and the Knowledge Graph end to end on the Risk Intake platform.",
+  "Production AI: LangGraph agents (Validation, Orchestrator, QA, Decision Support) in a live insurance pipeline, and a plain-English knowledge-graph Q&A agent on Claude that passed 59/59 live test questions.",
+  "Cloud and reliability: queue-driven AWS architecture (DynamoDB, SQS, RDS PostgreSQL, Neptune) with retries, dead-letter queues, crash recovery, CloudWatch alarms and Jenkins CI/CD.",
+  "Performance: cut dashboard stalls from ~5 s to ~80 ms and first load from ~6 s to 0.5 s; made submission pages 2.5–5x faster.",
+  "Full-stack range: React, Next.js and Angular front ends with FastAPI, Node.js and .NET back ends.",
+  "Security and compliance: delivered Compliance-approved encryption, consent, legal holds, retention, audit trail and fairness reports.",
+  "Research and teaching: 3 published papers on federated learning, LLM code-translation research at Columbia, and Teaching Assistant for 100+ students."
+];
+
+// Industries Aditi has worked in, for "what domains / industries" questions.
+export const industries: string[] = [
+  "Insurance — AI underwriting and claims intake platforms at EXL (2026 – present)",
+  "Banking and financial services — client onboarding, risk and regulatory reporting at Bank of America (2022 – 2024)",
+  "Real estate — broker automation platform at Okada & Company (2025)",
+  "AI home remodeling — Remod's home-viz.com, via Columbia Build Lab (2025)",
+  "Enterprise IT services — Tata Consultancy Services internship (2021)",
+  "Academic research and teaching — Columbia ARISE Lab and Columbia CS department (2024 – 2026)"
+];
+
 export const awards: string[] = [
   "SheHacks 2021 — Overall 1st Prize + Best use of Hardware (70 teams)",
   "WiCS 2021 — Overall 2nd Prize + Best use of Hardware (100 teams)",
@@ -373,21 +426,21 @@ export const papers: Paper[] = [
   },
   {
     title: "Suraksha: The Ultimate Self-Defense Kit for Women",
-    venue: "International Journal of Engineering Research & Technology (IJERT), Vol. 12, Issue 02",
+    venue: "International Journal of Engineering Research & Technology (IJERT), Vol. 12, Issue 02, 2023",
     doi: "10.5281/zenodo.18397521",
     href: "https://doi.org/10.5281/zenodo.18397521"
   }
 ];
 
-export function resumeUrl(): string {
-  return `${import.meta.env.BASE_URL}${profile.resumeFile}`;
+export function docUrl(key: DocKey): string {
+  return `${import.meta.env.BASE_URL}${documents[key].file}`;
 }
 
-// Triggers a download of the CV (rather than opening it in a tab).
-export function downloadResume(): void {
+/** Triggers a download (rather than opening the PDF in a tab). */
+export function downloadDoc(key: DocKey): void {
   const a = document.createElement("a");
-  a.href = resumeUrl();
-  a.download = profile.resumeDownloadName;
+  a.href = docUrl(key);
+  a.download = documents[key].downloadName;
   document.body.appendChild(a);
   a.click();
   a.remove();

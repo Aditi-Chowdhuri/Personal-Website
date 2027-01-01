@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "index": "tsx scripts/build-index.ts",
+    "eval:rag": "tsx scripts/eval-rag.ts",
     "prebuild": "tsx scripts/build-index.ts",
     "build": "tsc -b && vite build",
     "lint": "eslint .",

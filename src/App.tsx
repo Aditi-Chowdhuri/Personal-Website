@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Terminal from "./components/Terminal";
 import ChatBot from "./components/ChatBot";
 import CommandPalette from "./components/CommandPalette";
+import { DocButtons, DocMenu, DocTreeItems } from "./components/DocLinks";
 import {
   ArrowRightIcon,
   BookIcon,
@@ -9,7 +10,6 @@ import {
   CodeIcon,
   DownloadIcon,
   ExternalIcon,
-  FileIcon,
   FocusIcon,
   GitHubIcon,
   GoogleScholarIcon,
@@ -31,7 +31,8 @@ import {
   papers,
   profile,
   projects,
-  resumeUrl,
+  docUrl,
+  documents,
   techGroups,
   timeline
 } from "./data/content";
@@ -114,14 +115,7 @@ function AboutPage() {
       </div>
 
       <div className="cta-row">
-        <a className="btn btn-primary" href={resumeUrl()} download={profile.resumeDownloadName}>
-          <DownloadIcon />
-          Download CV
-        </a>
-        <a className="btn" href={resumeUrl()} target="_blank" rel="noreferrer">
-          <FileIcon />
-          View CV
-        </a>
+        <DocButtons />
         <a className="btn" href={`mailto:${profile.email}`}>
           <MailIcon />
           Email me
@@ -389,10 +383,15 @@ function MobileHeader() {
           <a href={profile.googleScholar} target="_blank" rel="noreferrer" aria-label="Google Scholar">
             <GoogleScholarIcon size={15} />
           </a>
-          <a href={resumeUrl()} download={profile.resumeDownloadName} className="mobile-cv">
-            <DownloadIcon size={13} />
-            CV
-          </a>
+          <span className="mobile-docs">
+            <a href={docUrl("resume")} download={documents.resume.downloadName} className="mobile-cv">
+              <DownloadIcon size={13} />
+              Resume
+            </a>
+            <a href={docUrl("cv")} download={documents.cv.downloadName} className="mobile-cv mobile-cv-alt">
+              CV
+            </a>
+          </span>
         </div>
       </div>
     </div>
@@ -487,9 +486,7 @@ export default function App() {
             <a href={profile.googleScholar} target="_blank" rel="noreferrer" className="activity-btn" title="Google Scholar" aria-label="Google Scholar">
               <GoogleScholarIcon size={19} />
             </a>
-            <a href={resumeUrl()} download={profile.resumeDownloadName} className="activity-btn" title="Download CV" aria-label="Download CV">
-              <DownloadIcon size={20} stroke={1.8} />
-            </a>
+            <DocMenu />
           </div>
         </div>
 
@@ -561,23 +558,7 @@ export default function App() {
                     google-scholar
                   </a>
                 </li>
-                <li className="tree-item file">
-                  <span className="tree-icon file-pdf">
-                    <FileIcon />
-                  </span>
-                  <a href={resumeUrl()} target="_blank" rel="noreferrer">
-                    resume.pdf
-                  </a>
-                  <a
-                    href={resumeUrl()}
-                    download={profile.resumeDownloadName}
-                    className="tree-action"
-                    title="Download CV"
-                    aria-label="Download CV"
-                  >
-                    <DownloadIcon size={12} />
-                  </a>
-                </li>
+                <DocTreeItems />
               </ul>
             </TreeFolder>
           </div>

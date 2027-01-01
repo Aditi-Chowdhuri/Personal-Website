@@ -3,11 +3,14 @@
 import {
   aboutProse,
   awards,
+  documents,
   focusAreas,
+  industries,
   metrics,
   papers,
   profile,
   projects,
+  strengths,
   techGroups,
   timeline
 } from "../data/content";
@@ -109,6 +112,38 @@ export function buildChunks(): Chunk[] {
     add("Publication", "research", `Paper by Aditi: "${p.title}", published in ${p.venue}. DOI ${p.doi}.`)
   );
 
+  // Recruiter-oriented summaries
+  add("Experience summary", "experience", experienceSummary());
+  add(
+    "Strengths",
+    "about",
+    `Why hire Aditi — her key strengths, backed by her CV: ${strengths.join(" ")}`,
+    `Key strengths: ${strengths.map((x) => x.split(":")[0]).join(", ")}.`
+  );
+  strengths.forEach((x) => add("Strengths", "about", `Aditi's strength — ${x}`, x));
+  add("Industries", "experience", `Industries and domains Aditi has worked in: ${industries.join("; ")}.`);
+
+  // Skill -> evidence: where each listed skill actually shows up in her work
+  for (const g of techGroups) {
+    for (const item of g.items) {
+      const ev = skillEvidence(item);
+      const where = ev.length ? ` She has used it: ${ev.map((e) => `${e.where}: ${e.text}`).join(" ")}` : "";
+      add(
+        `Skill · ${item}`,
+        ev.length ? ev[0].tab : "about",
+        `Does Aditi know ${item}? Yes, ${item} is in her ${g.label} skills.${where}`,
+        `${item} is in Aditi's ${g.label} skills.` + (ev.length ? ` Used at ${[...new Set(ev.map((e) => e.where))].join(", ")}.` : "")
+      );
+    }
+  }
+
+  // Documents
+  add(
+    "Resume & CV",
+    "about",
+    `Aditi's resume and CV can be downloaded from this site: the ${documents.resume.label} (${documents.resume.detail}, ${documents.resume.blurb}) and the ${documents.cv.label} (${documents.cv.detail}, ${documents.cv.blurb}).`
+  );
+
   // Contact
   add(
     "Contact",
@@ -135,6 +170,69 @@ export function indexHash(model: string, texts: string[]): string {
     h = Math.imul(h, 0x01000193);
   }
   return (h >>> 0).toString(16);
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+// "Aug 2026" -> months since year 0; "Present" -> now. Bare years use January.
+function toMonths(s: string, now = new Date()): number {
+  const t = s.trim().toLowerCase();
+  if (t.startsWith("present")) return now.getFullYear() * 12 + now.getMonth();
+  const m = t.match(/([a-z]{3})?[a-z]*\s*(\d{4})/);
+  if (!m) return NaN;
+  const mon = m[1] ? Math.max(0, MONTHS.indexOf(m[1])) : 0;
+  return Number(m[2]) * 12 + mon;
+}
+
+function spanMonths(date: string): number {
+  const [a, b] = date.split("–");
+  const start = toMonths(a);
+  const end = toMonths(b ?? a);
+  return Number.isFinite(start) && Number.isFinite(end) ? Math.max(1, end - start + 1) : 0;
+}
+
+const yrs = (months: number) => {
+  const y = Math.round((months / 12) * 2) / 2; // nearest half year
+  return `${y % 1 === 0 ? y.toFixed(0) : y.toFixed(1)} year${y === 1 ? "" : "s"}`;
+};
+
+/** Full-time vs internship/research/teaching experience, computed from the timeline dates. */
+export function experienceYears() {
+  const fullTime = timeline.filter((t) => t.badge.type === "current" || t.badge.label === "Work");
+  const other = timeline.filter((t) => ["Internship", "Research", "Teaching"].includes(t.badge.label));
+  return {
+    fullTimeMonths: fullTime.reduce((n, t) => n + spanMonths(t.date), 0),
+    fullTime: fullTime.map((t) => `${t.title.split("·")[0].trim()} at ${shortOrg(t.org).replace(/\s*\(.*?\)/g, "")} (${t.date})`),
+    other: other.map((t) => `${t.title} at ${shortOrg(t.org).replace(/\s*\(.*?\)/g, "").split(",")[0]} (${t.date})`)
+  };
+}
+
+function experienceSummary(): string {
+  const e = experienceYears();
+  return (
+    `How many years of experience does Aditi have? About ${yrs(e.fullTimeMonths)} of full-time software engineering: ` +
+    `${e.fullTime.join("; ")}. Plus internships, research and teaching: ${e.other.join("; ")}.`
+  );
+}
+
+const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Bullets and projects that mention a skill, e.g. "Kubernetes" or "FastAPI". */
+function skillEvidence(item: string): { where: string; text: string; tab: TabId }[] {
+  if (item.length < 2) return []; // "C" would match everything
+  const names = [item, ...(item.startsWith("AWS ") ? [item.slice(4)] : [])];
+  const re = new RegExp(`(^|[^A-Za-z0-9+#])(${names.map(escapeRe).join("|")})(?![A-Za-z0-9+#])`, "i");
+  const out: { where: string; text: string; tab: TabId }[] = [];
+  for (const t of timeline) {
+    const org = shortOrg(t.org).replace(/\s*\(.*?\)/g, "").split(",")[0];
+    for (const b of [...t.bullets, ...(t.sections ?? []).flatMap((x) => x.bullets)]) {
+      if (re.test(clean(b))) out.push({ where: org, text: clean(b), tab: "experience" });
+    }
+  }
+  for (const p of projects) {
+    if (re.test(p.description) || p.tags.some((x) => re.test(x.label))) out.push({ where: `project ${p.name}`, text: p.description, tab: "projects" });
+  }
+  return out.slice(0, 3);
 }
 
 function jobs() {

@@ -1178,6 +1178,56 @@ a:hover { text-decoration: underline; }
 }
 .tree-action:hover { color: var(--accent); background: var(--bg-active); }
 
+.btn-detail {
+  font-size: 10.5px;
+  opacity: 0.7;
+  padding-left: 6px;
+  margin-left: 2px;
+  border-left: 1px solid currentColor;
+}
+.tree-detail { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-left: 6px; }
+.tree-detail + .tree-action { margin-left: auto; }
+
+.doc-menu-wrap { position: relative; }
+.doc-menu {
+  position: absolute;
+  left: calc(100% + 8px);
+  bottom: 0;
+  z-index: 200;
+  width: 260px;
+  padding: 6px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+}
+.doc-menu-title {
+  padding: 4px 8px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.doc-menu-row { display: flex; align-items: stretch; border-radius: 6px; }
+.doc-menu-row:hover { background: var(--bg-active); }
+.doc-menu-main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 8px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.doc-menu-main:hover { color: var(--text-primary); text-decoration: none; }
+.doc-menu-main svg { margin-top: 2px; color: var(--accent); flex-shrink: 0; }
+.doc-menu-detail { color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; }
+.doc-menu-blurb { display: block; color: var(--text-secondary); font-size: 11px; margin-top: 2px; }
+.doc-menu-view { display: flex; align-items: center; padding: 0 9px; color: var(--text-secondary); }
+.doc-menu-view:hover { color: var(--accent); }
+
 .status-short { display: none; }
 .tab-icon { display: inline-flex; }
 
@@ -1299,6 +1349,22 @@ a:hover { text-decoration: underline; }
 .chat-assistant { align-self: flex-start; background: var(--bg-2); border: 1px solid var(--border); border-bottom-left-radius: 3px; }
 
 .chat-sources { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chat-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-decoration: none;
+}
+.chat-action:hover { border-color: var(--accent); color: var(--text-primary); text-decoration: none; }
+.chat-action-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chat-action-primary:hover { color: #fff; background: #8d82f8; }
 .chat-source {
   padding: 2px 8px;
   border: 1px solid var(--border-light);
@@ -1417,6 +1483,10 @@ a:hover { text-decoration: underline; }
     font-size: 11px;
   }
   .mobile-header-links .mobile-cv:hover { color: #fff; }
+  .mobile-docs { display: inline-flex; gap: 6px; margin-left: auto; }
+  .mobile-header-links .mobile-docs .mobile-cv { margin-left: 0; }
+  .mobile-header-links .mobile-cv-alt { background: transparent; border: 1px solid var(--border-light); color: var(--text-secondary); }
+  .mobile-header-links .mobile-cv-alt:hover { color: var(--text-primary); }
 
   /* Fit all five tabs on a phone: hide icons and file extensions. */
   .editor-tab { padding: 0 9px; font-size: 11.5px; flex: 1 0 auto; justify-content: center; }

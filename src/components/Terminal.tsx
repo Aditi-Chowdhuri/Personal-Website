@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { downloadResume, papers, profile, resumeUrl } from "../data/content";
+import { docUrl, downloadDoc, documents, papers, profile, type DocKey } from "../data/content";
 
 type TermLine = { text: string; cls: string };
 
@@ -20,8 +20,8 @@ function buildCommands(print: (text: string, cls?: string) => void) {
       ["skills", "print tech stack"],
       ["papers", "list publications"],
       ["social", "show links"],
-      ["open resume", "open resume PDF"],
-      ["download resume", "download resume PDF"],
+      ["open resume | open cv", "view the 1-page resume or full CV"],
+      ["download resume | cv", "download the resume or full CV"],
       ["clear", "clear the terminal"],
       ["echo <text>", "echo text back"]
     ];
@@ -110,14 +110,14 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     print(`Email          ${profile.email}`, "out");
   };
 
-  const cmdResume = () => {
-    print("Opening resume.pdf...", "teal");
-    setTimeout(() => window.open(resumeUrl(), "_blank"), 400);
+  const cmdOpen = (k: DocKey) => () => {
+    print(`Opening ${k}.pdf (${documents[k].detail})...`, "teal");
+    setTimeout(() => window.open(docUrl(k), "_blank"), 400);
   };
 
-  const cmdDownload = () => {
-    print(`Downloading ${profile.resumeDownloadName}...`, "teal");
-    setTimeout(downloadResume, 300);
+  const cmdDownload = (k: DocKey) => () => {
+    print(`Downloading ${documents[k].downloadName} (${documents[k].detail})...`, "teal");
+    setTimeout(() => downloadDoc(k), 300);
   };
 
   return {
@@ -130,10 +130,11 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     skills: cmdSkills,
     papers: cmdPapers,
     social: cmdSocial,
-    "open resume": cmdResume,
-    "./open-resume": cmdResume,
-    "download resume": cmdDownload,
-    "download cv": cmdDownload
+    "open resume": cmdOpen("resume"),
+    "./open-resume": cmdOpen("resume"),
+    "open cv": cmdOpen("cv"),
+    "download resume": cmdDownload("resume"),
+    "download cv": cmdDownload("cv")
   } as Record<string, () => void>;
 }
 
@@ -218,7 +219,7 @@ export default function Terminal({ active }: { active: boolean }) {
       const partial = value.toLowerCase();
       const names = [
         "help", "whoami", "cat about.txt", "cat experience.txt", "ls projects/",
-        "skills", "papers", "social", "open resume", "download resume", "clear", "echo "
+        "skills", "papers", "social", "open resume", "open cv", "download resume", "download cv", "clear", "echo "
       ];
       const match = names.find((k) => k.startsWith(partial) && k !== partial);
       if (match) setValue(match);
