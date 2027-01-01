@@ -131,6 +131,17 @@ const RULES: Rule[] = [
     })
   },
   {
+    intent: "management",
+    test: /\b(manag\w* (a |an |the )?(team|people|engineers|developers|reports|staff|group)|people manag\w*|engineering manag\w*|direct reports|team lead\w*|tech(nical)? lead\w*|lead(ing)? (a |the )?team|led (a |the )?team|supervis\w*|head(ed)? (a |the )?team)\b/i,
+    answer: () => ({
+      intent: "management",
+      text:
+        `Her CV doesn't list a people-management or team-lead title. What it does show is ownership and mentoring:\n` +
+        `- ${strengths[0]}\n` +
+        `- Teaching Assistant at Columbia for five terms, supporting 100+ students in databases, NLP, networks and Python courses.`
+    })
+  },
+  {
     intent: "strengths",
     test: /\bwhy (should|would|do|must) (we|i|you|they|someone|anyone) hire\b|\bwhy hire\b|\bwhat makes (her|aditi) (stand out|special|unique|a (good|great|strong))|\b(her|aditi'?s?) (biggest|key|main|top|greatest) strengths?\b|\bwhat are (her|aditi'?s?) strengths\b|\bselling points?\b/i,
     answer: () => ({

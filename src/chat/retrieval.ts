@@ -154,7 +154,7 @@ class BM25 {
   }
 }
 
-const GENERIC = /^(Profile|About|Highlights|Experience overview|Focus ·)/;
+const GENERIC = /^(Profile|About|Highlights|Experience overview|Experience summary|Focus ·)/;
 
 /**
  * Pure hybrid search over the knowledge base (no workers, no network), so the same
@@ -168,7 +168,8 @@ export class HybridSearch {
 
   constructor(readonly chunks: Chunk[]) {
     this.bm25 = new BM25(chunks.map((c) => `${c.title} ${c.text}`));
-    this.skillTokens = chunks.map((c) => (c.title.startsWith("Skill · ") ? tokenize(c.title.slice(8)) : null));
+    // "AWS Neptune" counts as named when the question says "Neptune".
+    this.skillTokens = chunks.map((c) => (c.title.startsWith("Skill · ") ? tokenize(c.title.slice(8).replace(/^AWS /, "")) : null));
   }
 
   /** Query text to embed (bge models want an instruction prefix on queries). */

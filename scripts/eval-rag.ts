@@ -45,6 +45,8 @@ const CASES: Case[] = [
   { q: "Has she worked with SQL databases?", expect: /^(Skill · (SQL|PostgreSQL)|Focus · Data)/ },
   { q: "Does she have CI/CD experience?", expect: /^(Skill · Jenkins|EXL .*FNOL)/ },
   { q: "Has she used TypeScript?", expect: /^Skill · TypeScript/ },
+  { q: "Does she have Neptune experience?", expect: /^Skill · AWS Neptune/ },
+  { q: "Any DynamoDB experience?", expect: /^(Skill · AWS DynamoDB|EXL)/ },
   { q: "Does she know FastAPI?", expect: /^(Skill · FastAPI|Project · Foodgasm)/ },
 
   // AI / ML
@@ -65,6 +67,8 @@ const CASES: Case[] = [
   { q: "Security or compliance experience?", expect: /^(EXL .*FNOL|Strengths)/ },
   { q: "Why should we hire her?", intent: "strengths" },
   { q: "What makes her stand out?", intent: "strengths" },
+  { q: "Has she managed a team of engineers?", intent: "management" },
+  { q: "Was she a tech lead?", intent: "management" },
   { q: "What is her biggest achievement?", expect: /^(Strengths|Highlights|EXL)/ },
 
   // Education, research, projects

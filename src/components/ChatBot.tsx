@@ -4,7 +4,19 @@ import type { TabId } from "../App";
 import { docUrl, documents, profile } from "../data/content";
 import type { Chunk } from "../chat/knowledge";
 import { Retriever, tokenize, type Hit } from "../chat/retrieval";
-import { generateAnswer, groundingHits, hasWebGPU, loadLLM, LLM_LABEL, LLM_SIZE, resetLLM, warmUp, type ChatTurn } from "../chat/llm";
+import {
+  generateAnswer,
+  groundingHits,
+  isDownloadError,
+  loadLLM,
+  MODELS,
+  preferLite,
+  probeGPU,
+  resetLLM,
+  warmUp,
+  type ChatTurn,
+  type Tier
+} from "../chat/llm";
 import { answerIntent, type DocAction } from "../chat/intents";
 import { DownloadIcon, ExternalIcon, SparkleIcon } from "./icons";
 
@@ -29,6 +41,40 @@ const getRetriever = () => (retriever ??= new Retriever());
 // The site avoids em dashes; keep model output consistent with that.
 const noEmDash = (s: string) => s.replace(/\s*—\s*/g, ", ");
 
+// Small models often answer in a few words ("Yes, she has used Rust."): add the CV
+// lines behind the answer so a short reply still shows specifics.
+const DENIAL = /\b(doesn'?t|does not|isn'?t|is not|not|no)\b[^.]{0,40}\b(mention|mentioned|cover|covered|list|listed|include|included|information|indicate|specify|specified)\b/i;
+
+// Words too general to prove anything ("experience" appears everywhere).
+const VAGUE = new Set(["experience", "work", "worked", "working", "use", "used", "using", "know", "skill", "build", "built", "done", "ever", "familiar", "background", "job", "role", "project"]);
+
+/** Whether a specific term from the question appears word for word in the excerpts shown. */
+function namedInEvidence(question: string, hits: Hit[], r: Retriever): boolean {
+  const terms = r.knownTerms(question).filter((t) => !VAGUE.has(t));
+  if (!terms.length) return false;
+  return groundingHits(hits).some((h) => {
+    const toks = new Set(tokenize(`${h.chunk.title} ${h.chunk.text}`));
+    return terms.some((t) => toks.has(t));
+  });
+}
+
+// Verb forms ("created", "written", "improving") aren't evidence of anything missing from
+// the CV; a missing noun such as "git" or "langchain" is.
+const isThing = (t: string) => !/(ed|ing|en)$/.test(t);
+
+function withEvidence(answer: string, hits: Hit[]): string {
+  if (!answer || answer.length >= 90) return answer;
+  // Up to two lines; when a role summary repeats a bullet, keep the shorter, specific one.
+  const picked: Hit[] = [];
+  for (const h of groundingHits(hits)) {
+    const i = picked.findIndex((p) => h.chunk.snippet.includes(p.chunk.snippet) || p.chunk.snippet.includes(h.chunk.snippet));
+    if (i < 0) picked.push(h);
+    else if (h.chunk.snippet.length < picked[i].chunk.snippet.length) picked[i] = h;
+  }
+  const lines = picked.slice(0, 2).map((h) => `- ${h.chunk.snippet} **(${h.chunk.title})**`);
+  return lines.length ? [answer, "From her CV:", ...lines].join("\n") : answer;
+}
+
 function notInCv(terms: string[]): string {
   const what = terms.length ? terms.map((t) => `"${t}"`).join(", ") : "that";
   return `Aditi's CV doesn't mention ${what}. Try asking about her skills, roles, projects, research or education, or email her at ${profile.email}.`;
@@ -47,8 +93,10 @@ function quickAnswer(question: string, hits: Hit[], r: Retriever): string {
   const yesNo = /^(has|have|did|does|do|is|was|can|any)\b/i.test(question.trim());
   // A skill named in the question that is on her CV is a confident "yes".
   const skillHit = grounded[0]?.chunk.title.startsWith("Skill · ") && grounded[0].bm25 > 0;
+  // ...and so is a specific term from the question that appears word for word in the CV.
+  const exact = skillHit || r.mentions(question).length > 0;
   const intro = yesNo
-    ? skillHit
+    ? exact
       ? "Yes. Here's where it shows up in Aditi's CV:"
       : "Here's the closest match in Aditi's CV:"
     : "Here's what Aditi's CV says:";
@@ -105,29 +153,63 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
   const [searchReady, setSearchReady] = useState(false);
   const [ai, setAi] = useState<AiState>("off");
   const [aiProgress, setAiProgress] = useState(0);
+  const [tier, setTier] = useState<Tier>("full");
+  // Why AI mode isn't running: a failed download, or the GPU failing even with the light model.
+  const [aiFail, setAiFail] = useState<"download" | "gpu">("gpu");
+  // Set when a GPU crash made us switch to the lighter model.
+  const [switched, setSwitched] = useState(false);
   const llmRef = useRef<MLCEngineInterface | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const enableAi = useCallback(async () => {
-    if (!(await hasWebGPU())) {
+  // Loads the model size that suits this GPU. If the GPU gives up (usually "device lost"
+  // from running out of memory), it retries once with the lighter model and remembers that.
+  const enableAi = useCallback(async (start?: Tier) => {
+    const gpu = await probeGPU();
+    if (!gpu.ok) {
       setAi("unsupported");
       return;
     }
-    setAi("loading");
-    setAiProgress(0);
-    try {
-      const llm = await loadLLM((p) => setAiProgress(p));
-      setAi("warming");
-      await warmUp(llm);
-      llmRef.current = llm;
-      localStorage.setItem(AI_PREF_KEY, "1");
-      setAi("ready");
-    } catch (err) {
-      console.error(err);
-      setAi("error");
+    let t: Tier = start ?? gpu.tier;
+    for (;;) {
+      setTier(t);
+      setAi("loading");
+      setAiProgress(0);
+      try {
+        const llm = await loadLLM(t, gpu.f16, (p) => setAiProgress(p));
+        setAi("warming");
+        await warmUp(llm);
+        llmRef.current = llm;
+        localStorage.setItem(AI_PREF_KEY, "1");
+        setAi("ready");
+        return;
+      } catch (err) {
+        console.error(err);
+        resetLLM();
+        llmRef.current = null;
+        if (isDownloadError(err)) {
+          setAiFail("download");
+          break;
+        }
+        if (t === "full") {
+          preferLite();
+          setSwitched(true);
+          t = "lite";
+          continue;
+        }
+        setAiFail("gpu");
+        break;
+      }
     }
+    setAi("error");
   }, []);
+
+  // Before the visitor opts in, show the size of the model this device would get,
+  // or say up front that AI mode isn't available here.
+  useEffect(() => {
+    if (!open || ai !== "off") return;
+    void probeGPU().then((g) => (g.ok ? setTier(g.tier) : setAi("unsupported")));
+  }, [open, ai]);
 
   // On first open: start the embedding model, and reload the LLM if the visitor enabled it before.
   useEffect(() => {
@@ -194,14 +276,32 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
             text += delta;
             update({ text: noEmDash(text) });
           }
-          update({ text: noEmDash(text.trim()) || quickAnswer(question, hits, r), sources, pending: false });
+          const answer = noEmDash(text.trim());
+          // Small models sometimes deny what the excerpts show ("her CV doesn't mention Rust").
+          // When a specific term from the question is in the excerpts word for word, trust the CV.
+          const contradicts = DENIAL.test(answer) && namedInEvidence(question, hits, r);
+          // ...and sometimes say "Yes" to a tool or topic that appears nowhere in the CV (Git, Agile).
+          const unsupportedYes = /^yes\b/i.test(answer) && unknown.some(isThing);
+          update({
+            text: !answer || contradicts || unsupportedYes ? quickAnswer(question, hits, r) : withEvidence(answer, hits),
+            sources,
+            pending: false
+          });
         } catch (err) {
-          // Usually the GPU ran out of memory ("device lost"): fall back to a quick answer.
+          // Usually the GPU ran out of memory ("device lost"): answer this one from the CV
+          // directly, and reload with the lighter model if we weren't already on it.
           console.error(err);
           resetLLM();
           llmRef.current = null;
-          setAi("error");
           update({ text: quickAnswer(question, hits, r), sources, pending: false });
+          if (tier === "full") {
+            preferLite();
+            setSwitched(true);
+            void enableAi("lite");
+          } else {
+            setAiFail("gpu");
+            setAi("error");
+          }
         }
       } else {
         update({ text: quickAnswer(question, hits, r), sources, pending: false });
@@ -215,7 +315,7 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
   }
 
   const modeLabel =
-    ai === "ready" ? `AI answers · ${LLM_LABEL} on your device` : `Quick answers · ${searchReady ? "semantic + keyword" : "keyword"} search`;
+    ai === "ready" ? `AI answers · ${MODELS[tier].label} on your device` : `Quick answers · ${searchReady ? "semantic + keyword" : "keyword"} search`;
 
   return (
     <>
@@ -245,10 +345,10 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
               {ai === "off" && (
                 <>
                   <span>
-                    Want full-sentence answers? Load an open-source LLM ({LLM_LABEL}, {LLM_SIZE}, downloaded once). It
-                    runs privately in your browser.
+                    Want full-sentence answers? Load an open-source LLM ({MODELS[tier].label}, {MODELS[tier].size},
+                    downloaded once). It runs privately in your browser.
                   </span>
-                  <button className="btn btn-primary chat-ai-btn" onClick={enableAi}>
+                  <button className="btn btn-primary chat-ai-btn" onClick={() => enableAi()}>
                     Enable AI
                   </button>
                 </>
@@ -256,7 +356,10 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
               {ai === "loading" && (
                 <div className="chat-progress">
                   <span>
-                    Loading {LLM_LABEL}… {Math.round(aiProgress * 100)}%
+                    {switched && tier === "lite"
+                      ? `Your GPU ran short on memory, so switching to the lighter ${MODELS.lite.label}… `
+                      : `Loading ${MODELS[tier].label}… `}
+                    {Math.round(aiProgress * 100)}%
                   </span>
                   <div className="chat-progress-bar">
                     <div style={{ width: `${Math.max(aiProgress * 100, 3)}%` }} />
@@ -265,7 +368,7 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
               )}
               {ai === "warming" && (
                 <div className="chat-progress">
-                  <span>Preparing {LLM_LABEL} on your GPU (first time can take a minute)…</span>
+                  <span>Preparing {MODELS[tier].label} on your GPU (first time can take a minute)…</span>
                   <div className="chat-progress-bar chat-progress-indeterminate">
                     <div />
                   </div>
@@ -276,8 +379,12 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
               )}
               {ai === "error" && (
                 <>
-                  <span>The AI model stopped (your GPU may be short on memory). Quick answers still work.</span>
-                  <button className="btn chat-ai-btn" onClick={enableAi}>
+                  <span>
+                    {aiFail === "download"
+                      ? "Couldn't download the AI model. Check your connection or free disk space. Quick answers still work."
+                      : "AI mode can't run on this device's GPU, even with the lighter model. Quick answers still work."}
+                  </span>
+                  <button className="btn chat-ai-btn" onClick={() => enableAi()}>
                     Retry
                   </button>
                 </>
