@@ -82,7 +82,7 @@ export function buildChunks(): Chunk[] {
         .forEach((b) => add(org, "experience", `At ${org} (${t.title}, ${t.date}) Aditi: ${b}`, b));
     }
     for (const s of t.sections ?? []) {
-      const sec = `${org} · ${s.heading.split("—")[0].trim()}`;
+      const sec = `${org} · ${s.heading.split(":")[0].trim()}`;
       add(sec, "experience", `${s.heading} at ${org} (${s.date ?? t.date}). Aditi's work: ${s.bullets.map(clean).join(" ")}`);
       s.bullets.forEach((b) => add(sec, "experience", `${s.heading} at ${org}, Aditi: ${b}`, b));
     }
@@ -117,10 +117,10 @@ export function buildChunks(): Chunk[] {
   add(
     "Strengths",
     "about",
-    `Why hire Aditi — her key strengths, backed by her CV: ${strengths.join(" ")}`,
+    `Why hire Aditi: her key strengths, backed by her CV: ${strengths.join(" ")}`,
     `Key strengths: ${strengths.map((x) => x.split(":")[0]).join(", ")}.`
   );
-  strengths.forEach((x) => add("Strengths", "about", `Aditi's strength — ${x}`, x));
+  strengths.forEach((x) => add("Strengths", "about", `Aditi's strength: ${x}`, x));
   add("Industries", "experience", `Industries and domains Aditi has worked in: ${industries.join("; ")}.`);
 
   // Skill -> evidence: where each listed skill actually shows up in her work

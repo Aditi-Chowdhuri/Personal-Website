@@ -40,7 +40,7 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     print("# about.txt", "accent");
     blank();
     print("Forward Deployment Consultant and Software Engineer (AI Platforms) at", "out");
-    print("EXL — building AI-driven insurance intake platforms end to end.", "out");
+    print("EXL: building AI-driven insurance intake platforms end to end.", "out");
     blank();
     print("Columbia CS master's grad and full-stack engineer. At EXL I own features", "out");
     print("across LangGraph agents, a Neptune knowledge graph with plain-English Q&A,", "out");
@@ -151,7 +151,7 @@ export default function Terminal({ active }: { active: boolean }) {
     if (booted.current) return;
     booted.current = true;
     const boot: TermLine[] = [
-      { text: "aditi-portfolio v2.0 — shell ready", cls: "teal" },
+      { text: "aditi-portfolio v2.0 · shell ready", cls: "teal" },
       { text: "Type 'help' for available commands.", cls: "dim" }
     ];
     boot.forEach((l, i) => setTimeout(() => setLines((prev) => [...prev, l]), i * 120));

@@ -51,7 +51,7 @@ export const profile = {
   roleAccent: "EXL",
   location: "New York, NY",
   tagline:
-    "Forward Deployment Consultant and Software Engineer (AI Platforms) at EXL — building AI-driven insurance intake platforms end to end, from LangGraph agents and knowledge graphs to AWS infrastructure and CI/CD.",
+    "Forward Deployment Consultant and Software Engineer (AI Platforms) at EXL, building AI-driven insurance intake platforms end to end, from LangGraph agents and knowledge graphs to AWS infrastructure and CI/CD.",
   phone: "+1 (917) 337-7109",
   email: "anc2207@columbia.edu",
   linkedin: "https://www.linkedin.com/in/aditi-chowdhuri/",
@@ -101,7 +101,7 @@ export const focusAreas: FocusArea[] = [
     icon: "code",
     title: "Full-Stack Engineering",
     description:
-      "Production apps end to end — React, Next.js, Angular front-ends with Node.js, FastAPI, and .NET services."
+      "Production apps end to end: React, Next.js, Angular front-ends with Node.js, FastAPI, and .NET services."
   },
   {
     icon: "brain",
@@ -113,13 +113,13 @@ export const focusAreas: FocusArea[] = [
     icon: "database",
     title: "Data & Databases",
     description:
-      "PostgreSQL, AWS Neptune (openCypher), DynamoDB, MongoDB, MySQL — schema and graph data modelling, query optimization, ingestion pipelines. TA for Columbia's database courses."
+      "PostgreSQL, AWS Neptune (openCypher), DynamoDB, MongoDB, MySQL. Schema and graph data modelling, query optimization, ingestion pipelines. TA for Columbia's database courses."
   },
   {
     icon: "cloud",
     title: "Cloud & Infra",
     description:
-      "AWS (Bedrock, Neptune, DynamoDB, SQS, S3, EC2, RDS, CloudWatch, Secrets Manager), GCP, Docker, Kubernetes, Jenkins CI/CD — shipping, monitoring and scaling real deployments."
+      "AWS (Bedrock, Neptune, DynamoDB, SQS, S3, EC2, RDS, CloudWatch, Secrets Manager), GCP, Docker, Kubernetes, Jenkins CI/CD, shipping, monitoring and scaling real deployments."
   }
 ];
 
@@ -163,22 +163,22 @@ export const timeline: TimelineEntry[] = [
     ],
     sections: [
       {
-        heading: "Risk Intake Platform — AI underwriting intake",
+        heading: "Risk Intake Platform: AI underwriting intake",
         date: "Nov 2026 – Present",
         bullets: [
           "Owned carrier-backed Name Clearance & Producer Validation and the Knowledge Graph end to end, shipping {{10}} pull requests ({{~12.4K}} lines across 190 files).",
           "Built name clearance with fuzzy matching, strength-ranked matches, “FEIN + name” labelling, brokerage-name fallback and full address parsing; every clearance card explains its score with one-click re-run.",
           "Took the Knowledge Graph from a static mock-up to a live cross-submission feature built from human-reviewed data in PostgreSQL, so each broker or insured is one node across the whole book.",
           "Designed an asynchronous AWS Neptune sync worker with queueing, retries, backoff and dead-letter state so submissions never block, plus backfill and re-sync scripts.",
-          "Built “Ask the graph”, a plain-English Q&A agent with follow-ups on Claude Haiku 5.5 via EXL's Exlerate AI Gateway — answers verified against the graph, rule-based fallback, {{59/59}} live test questions answered across 12 graphs.",
+          "Built “Ask the graph”, a plain-English Q&A agent with follow-ups on Claude Haiku 5.5 via EXL's Exlerate AI Gateway; answers verified against the graph, rule-based fallback, {{59/59}} live test questions answered across 12 graphs.",
           "Added underwriting signals (blockers, inferred links with evidence quotes, TIV, NAICS codes, Location IDs) and made large graphs usable with search, zoom, side panel and folded location groups.",
-          "Audited every saved graph to remove duplicate and misleading nodes — all {{14}} dev graphs pass an automated audit and match Neptune exactly.",
+          "Audited every saved graph to remove duplicate and misleading nodes; all {{14}} dev graphs pass an automated audit and match Neptune exactly.",
           "Cut dashboard stalls from ~5 s to {{~80 ms}} and post-deploy first load from ~6 s to {{0.5 s}}; made submission pages {{2.5–5x}} and the Graph tab {{2.3x}} faster.",
           "Wrote a client demo guide of openCypher queries and developer docs for Neptune access and the graph API."
         ]
       },
       {
-        heading: "FNOL Claims Intake Platform — AI claims intake",
+        heading: "FNOL Claims Intake Platform: AI claims intake",
         date: "Aug 2026 – Nov 2026",
         bullets: [
           "Largest single contributor ({{360}} merged commits); took the product from an in-memory prototype to a database-backed, queue-driven, monitored application with Compliance-approved security.",
@@ -198,7 +198,7 @@ export const timeline: TimelineEntry[] = [
     title: "Software Engineer Intern",
     org: "Okada & Company · New York, NY",
     bullets: [
-      "Engineered a scalable real-estate platform in React — property management, broker collaboration, and workflow automation across {{1K+}} active listings.",
+      "Engineered a scalable real-estate platform in React for property management, broker collaboration, and workflow automation across {{1K+}} active listings.",
       "Designed distributed intelligent agents automating broker-client workflows: email triage, calendar-driven showings, automated follow-ups.",
       "Consolidated property, space and inquiry data into a centralized dashboard, cutting manual input and raising broker efficiency {{20%}}.",
       "Shipped kanban pipelines, voice-driven commands, and a PWA build for offline, mobile-first access."
@@ -221,11 +221,11 @@ export const timeline: TimelineEntry[] = [
     title: "Teaching Assistant II",
     org: "Columbia University, Dept. of Computer Science · New York, NY",
     bullets: [
-      "Course Assistant (Fall 2024), then Teaching Assistant II across five terms through Spring 2026 — supporting {{100+}} students.",
-      "COMS 4111 — Introduction to Databases",
-      "COMS 4223 — Networks, Crowds, and the Web",
-      "COMS 4705 — Natural Language Processing",
-      "COMS 2132 — Intermediate Computing in Python",
+      "Course Assistant (Fall 2024), then Teaching Assistant II across five terms through Spring 2026, supporting {{100+}} students.",
+      "COMS 4111: Introduction to Databases",
+      "COMS 4223: Networks, Crowds, and the Web",
+      "COMS 4705: Natural Language Processing",
+      "COMS 2132: Intermediate Computing in Python",
       "Led office hours, review sessions, and project mentorship across all courses."
     ]
   },
@@ -255,7 +255,7 @@ export const timeline: TimelineEntry[] = [
     title: "Software Engineer",
     org: "Bank of America · Mumbai, IN",
     bullets: [
-      "Scaled CORA, a client onboarding & risk assessment portal in Angular — adoption up {{30%}}.",
+      "Scaled CORA, a client onboarding & risk assessment portal in Angular; adoption up {{30%}}.",
       "Engineered .NET backend services for secure cross-unit client communication, deployed enterprise-wide.",
       "Automated regulatory reporting with Autosys, cutting manual workloads {{40%+}}; built NLP pipelines structuring client email data for hedging strategies ({{25%}} faster processing)."
     ]
@@ -276,7 +276,7 @@ export const timeline: TimelineEntry[] = [
     title: "Web Developer Intern",
     org: "Trikon Technologies · Noida, IN",
     bullets: [
-      "Rebuilt company site with React + Firebase — {{35%}} faster loads, {{20%}} longer mobile sessions.",
+      "Rebuilt company site with React + Firebase: {{35%}} faster loads, {{20%}} longer mobile sessions.",
       "Integrated Node.js REST APIs, improving information fetch speed {{30%}}."
     ]
   },
@@ -297,7 +297,7 @@ export const projects: Project[] = [
     badge: { label: "New", type: "research" },
     highlight: true,
     description:
-      "The assistant on this site: retrieval-augmented Q&A over my CV with hybrid BM25 + bge-small embedding search, a vector index built at deploy time, grounding guards, and an open-source LLM (Qwen2.5 1.5B) running in the browser on WebGPU — no server.",
+      "The assistant on this site: retrieval-augmented Q&A over my CV with hybrid BM25 + bge-small embedding search, a vector index built at deploy time, grounding guards, and an open-source LLM (Qwen2.5 1.5B) running in the browser on WebGPU, with no server.",
     tags: [
       { label: "RAG", color: "blue" },
       { label: "WebLLM", color: "purple" },
@@ -312,7 +312,7 @@ export const projects: Project[] = [
     badge: { label: "Featured", type: "current" },
     highlight: true,
     description:
-      "Full-stack recipe generator with a real-time computer vision pipeline — Microsoft Phi 3.5 Vision scans fridge inventory and recommends personalized meal plans with calorie estimates.",
+      "Full-stack recipe generator with a real-time computer vision pipeline: Microsoft Phi 3.5 Vision scans fridge inventory and recommends personalized meal plans with calorie estimates.",
     tags: [
       { label: "React", color: "purple" },
       { label: "FastAPI", color: "teal" },
@@ -327,7 +327,7 @@ export const projects: Project[] = [
     badge: { label: "Featured", type: "current" },
     highlight: true,
     description:
-      "Vision Transformer pipeline for detecting image forgeries and deepfakes — scalable training and inference on large image datasets.",
+      "Vision Transformer pipeline for detecting image forgeries and deepfakes, with scalable training and inference on large image datasets.",
     tags: [
       { label: "Vision Transformers", color: "purple" },
       { label: "PyTorch", color: "blue" },
@@ -339,7 +339,7 @@ export const projects: Project[] = [
     href: "https://github.com/Aditi-Chowdhuri/TutorAI",
     icon: "chart",
     description:
-      "Real-time posture correction with PoseNet + TensorFlow in a React interface — analyzes body alignment and gives adaptive feedback.",
+      "Real-time posture correction with PoseNet + TensorFlow in a React interface that analyzes body alignment and gives adaptive feedback.",
     tags: [
       { label: "PoseNet", color: "purple" },
       { label: "TensorFlow", color: "blue" },
@@ -350,7 +350,7 @@ export const projects: Project[] = [
     name: "BabyShield",
     icon: "cpu",
     description:
-      "IoT infant monitoring to help prevent SIDS — Raspberry Pi, MLX90614 sensors, and PoseNet posture detection with a Flask dashboard for live video, temperature, and parental alerts.",
+      "IoT infant monitoring to help prevent SIDS, using Raspberry Pi, MLX90614 sensors, and PoseNet posture detection with a Flask dashboard for live video, temperature, and parental alerts.",
     tags: [
       { label: "Raspberry Pi", color: "orange" },
       { label: "IoT", color: "teal" },
@@ -361,7 +361,7 @@ export const projects: Project[] = [
     name: "Visual Hertz",
     icon: "pencil",
     description:
-      "AR-enabled web app converting live classroom audio to real-time captions for deaf students — Google Speech-to-Text on Raspberry Pi with recordings and quizzes.",
+      "AR-enabled web app converting live classroom audio to real-time captions for deaf students, using Google Speech-to-Text on Raspberry Pi with recordings and quizzes.",
     tags: [
       { label: "Speech-to-Text", color: "purple" },
       { label: "OpenCV", color: "blue" },
@@ -395,20 +395,20 @@ export const strengths: string[] = [
 
 // Industries Aditi has worked in, for "what domains / industries" questions.
 export const industries: string[] = [
-  "Insurance — AI underwriting and claims intake platforms at EXL (2026 – present)",
-  "Banking and financial services — client onboarding, risk and regulatory reporting at Bank of America (2022 – 2024)",
-  "Real estate — broker automation platform at Okada & Company (2025)",
-  "AI home remodeling — Remod's home-viz.com, via Columbia Build Lab (2025)",
-  "Enterprise IT services — Tata Consultancy Services internship (2021)",
-  "Academic research and teaching — Columbia ARISE Lab and Columbia CS department (2024 – 2026)"
+  "Insurance: AI underwriting and claims intake platforms at EXL (2026 – present)",
+  "Banking and financial services: client onboarding, risk and regulatory reporting at Bank of America (2022 – 2024)",
+  "Real estate: broker automation platform at Okada & Company (2025)",
+  "AI home remodeling: Remod's home-viz.com, via Columbia Build Lab (2025)",
+  "Enterprise IT services: Tata Consultancy Services internship (2021)",
+  "Academic research and teaching: Columbia ARISE Lab and Columbia CS department (2024 – 2026)"
 ];
 
 export const awards: string[] = [
-  "SheHacks 2021 — Overall 1st Prize + Best use of Hardware (70 teams)",
-  "WiCS 2021 — Overall 2nd Prize + Best use of Hardware (100 teams)",
-  "UNIHack 2020 — Overall 2nd place (50 teams)",
-  "yuHacks 2021 — Best use of Google Cloud (50 teams)",
-  "Women Techies 2019 — Winner, 1st place"
+  "SheHacks 2021: Overall 1st Prize + Best use of Hardware (70 teams)",
+  "WiCS 2021: Overall 2nd Prize + Best use of Hardware (100 teams)",
+  "UNIHack 2020: Overall 2nd place (50 teams)",
+  "yuHacks 2021: Best use of Google Cloud (50 teams)",
+  "Women Techies 2019: Winner, 1st place"
 ];
 
 export const papers: Paper[] = [

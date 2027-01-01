@@ -26,6 +26,9 @@ const AI_PREF_KEY = "ask-aditi.ai";
 let retriever: Retriever | null = null;
 const getRetriever = () => (retriever ??= new Retriever());
 
+// The site avoids em dashes; keep model output consistent with that.
+const noEmDash = (s: string) => s.replace(/\s*—\s*/g, ", ");
+
 function notInCv(terms: string[]): string {
   const what = terms.length ? terms.map((t) => `"${t}"`).join(", ") : "that";
   return `Aditi's CV doesn't mention ${what}. Try asking about her skills, roles, projects, research or education, or email her at ${profile.email}.`;
@@ -189,9 +192,9 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
           let text = "";
           for await (const delta of generateAnswer(llmRef.current, question, hits, history, r.mentions(question))) {
             text += delta;
-            update({ text });
+            update({ text: noEmDash(text) });
           }
-          update({ text: text.trim() || quickAnswer(question, hits, r), sources, pending: false });
+          update({ text: noEmDash(text.trim()) || quickAnswer(question, hits, r), sources, pending: false });
         } catch (err) {
           // Usually the GPU ran out of memory ("device lost"): fall back to a quick answer.
           console.error(err);
