@@ -194,6 +194,19 @@ function ExperiencePage({ active }: { active: boolean }) {
                   ))}
                 </ul>
               )}
+              {item.sections?.map((s) => (
+                <div key={s.heading} className="tl-section">
+                  <div className="tl-section-head">
+                    <span className="tl-section-title">{s.heading}</span>
+                    {s.date && <span className="tl-date">{s.date}</span>}
+                  </div>
+                  <ul className="tl-bullets">
+                    {s.bullets.map((b, j) => (
+                      <li key={j}>{hl(b)}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           </div>
         ))}
@@ -532,7 +545,7 @@ export default function App() {
             <GitHubIcon size={11} />
             main
           </span>
-          <span className="status-item">EXL · Forward Deployment Consultant</span>
+          <span className="status-item">EXL · Forward Deployment Consultant · Software Engineer, AI Platforms</span>
         </div>
         <div className="status-right">
           <span className="status-item">React · Python · LLMs</span>

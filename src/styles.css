@@ -753,6 +753,25 @@ a:hover { text-decoration: underline; }
   color: var(--text-muted);
 }
 
+.tl-section {
+  margin-top: 12px;
+}
+
+.tl-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+}
+
+.tl-section-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--token-teal);
+}
+
 /* ─── PROJECTS ─── */
 
 .projects-grid {

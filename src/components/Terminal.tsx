@@ -30,7 +30,7 @@ function buildCommands(print: (text: string, cls?: string) => void) {
   const cmdWhoami = () => {
     blank();
     print("Aditi Chowdhuri", "fn");
-    print("Forward Deployment Consultant @ EXL · New York, NY", "out");
+    print("Forward Deployment Consultant · Software Engineer, AI Platforms @ EXL · New York, NY", "out");
     print("Columbia MS CS · Ex-Bank of America · VIT Vellore", "dim");
   };
 
@@ -38,11 +38,12 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     blank();
     print("# about.txt", "accent");
     blank();
-    print("Forward Deployment Consultant at EXL — turning full-stack and AI", "out");
-    print("engineering into deployed products for the insurance industry.", "out");
+    print("Forward Deployment Consultant and Software Engineer (AI Platforms) at", "out");
+    print("EXL — building AI-driven insurance intake platforms end to end.", "out");
     blank();
-    print("Columbia CS master's grad and full-stack engineer. Currently embedding", "out");
-    print("with EXL insurance clients to ship AI-driven solutions. Previously built", "out");
+    print("Columbia CS master's grad and full-stack engineer. At EXL I own features", "out");
+    print("across LangGraph agents, a Neptune knowledge graph with plain-English Q&A,", "out");
+    print("AWS infrastructure, Jenkins CI/CD and data governance. Previously built", "out");
     print("a broker-automation platform at Okada & Company, enterprise software at", "out");
     print("Bank of America, and LLM-based code translation research at Columbia's", "out");
     print("ARISE Lab.", "out");
@@ -54,7 +55,7 @@ function buildCommands(print: (text: string, cls?: string) => void) {
   const cmdExperience = () => {
     blank();
     const entries = [
-      { tag: "[current]", date: "2026 – Present", role: "Forward Deployment Consultant", org: "EXL" },
+      { tag: "[current]", date: "Aug 2026 – Present", role: "Forward Deployment Consultant · Software Engineer, AI Platforms", org: "EXL" },
       { tag: "[intern]", date: "Sep 2025 – Dec 2025", role: "Software Engineer Intern", org: "Okada & Company" },
       { tag: "[intern]", date: "Jun 2025 – Dec 2025", role: "Front-End Developer Intern", org: "Remod (Columbia Build Lab)" },
       { tag: "[teaching]", date: "Sep 2024 – May 2026", role: "Teaching Assistant II", org: "Columbia University" },
@@ -84,10 +85,11 @@ function buildCommands(print: (text: string, cls?: string) => void) {
 
   const cmdSkills = () => {
     blank();
-    print("languages   Python · TypeScript · JavaScript · Java · C++ · C#", "kw");
-    print("front-end   React · Next.js · Angular · TailwindCSS · D3.js", "accent");
-    print("back-end    Node.js · FastAPI · Flask · .NET · Express · Firebase", "teal");
-    print("data/cloud  PostgreSQL · MongoDB · AWS · GCP · Docker · Kubernetes", "fn");
+    print("languages   Python · TypeScript · JavaScript · Java · C · C++ · C#", "kw");
+    print("front-end   React · Next.js · Angular · RTK Query · TailwindCSS · D3.js", "accent");
+    print("back-end    FastAPI · SQLAlchemy · Node.js · Flask · .NET · Express · Firebase", "teal");
+    print("ai/data     LangGraph · LLM Agents · Claude · AWS Bedrock · Neptune · openCypher", "kw");
+    print("data/cloud  PostgreSQL · MongoDB · AWS · DynamoDB · SQS · GCP · Docker · Kubernetes · Jenkins", "fn");
   };
 
   const cmdPapers = () => {

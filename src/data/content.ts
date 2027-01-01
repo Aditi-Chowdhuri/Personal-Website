@@ -8,6 +8,8 @@ export type TimelineEntry = {
   title: string;
   org: string;
   bullets: string[];
+  // Optional sub-projects within one role, each with its own heading and bullets.
+  sections?: { heading: string; date?: string; bullets: string[] }[];
   current?: boolean;
 };
 
@@ -45,11 +47,11 @@ export type Metric = { num: string; label: string };
 export const profile = {
   name: "Aditi Chowdhuri",
   firstName: "Aditi",
-  role: "Forward Deployment Consultant",
+  role: "Forward Deployment Consultant · Software Engineer, AI Platforms",
   roleAccent: "EXL",
   location: "New York, NY",
   tagline:
-    "Forward Deployment Consultant at EXL — turning full-stack and AI engineering into deployed products for the insurance industry.",
+    "Forward Deployment Consultant and Software Engineer (AI Platforms) at EXL — building AI-driven insurance intake platforms end to end, from LangGraph agents and knowledge graphs to AWS infrastructure and CI/CD.",
   phone: "+1 (917) 337-7109",
   email: "anc2207@columbia.edu",
   linkedin: "https://www.linkedin.com/in/aditi-chowdhuri/",
@@ -62,17 +64,18 @@ export const profile = {
 
 // Bullets and prose support {{...}} to render a highlighted (token-kw) span.
 export const aboutProse: string[] = [
-  "Columbia CS master's grad (GPA {{3.89}}) and full-stack engineer. Currently a {{Forward Deployment Consultant}} at EXL, embedding with insurance clients to ship AI-driven products. Previously built a broker-automation platform at {{Okada & Company}}, enterprise software at {{Bank of America}}, and LLM-based code translation research at Columbia's ARISE Lab.",
+  "Columbia CS master's grad (GPA {{3.89}}) and full-stack engineer. Currently a {{Forward Deployment Consultant}} and {{Software Engineer, AI Platforms}} at EXL, owning features end to end on two AI insurance intake platforms: LangGraph agents, a cross-submission knowledge graph on AWS Neptune with plain-English Q&A, AWS infrastructure, Jenkins CI/CD, security and data governance.",
+  "Previously built a broker-automation platform at {{Okada & Company}}, the Next.js front end for Remod's {{home-viz.com}}, enterprise software at {{Bank of America}}, and LLM-based code translation research at Columbia's ARISE Lab.",
 ];
 
 export const aboutMuted =
   "Let's talk React, LLM pipelines, or why the demo always breaks five minutes before the meeting.";
 
 export const metrics: Metric[] = [
-  { num: "1K+", label: "listings automated" },
+  { num: "360", label: "merged commits on EXL's FNOL platform" },
+  { num: "59/59", label: "knowledge-graph Q&A tests passed" },
   { num: "3", label: "published papers" },
-  { num: "100+", label: "students taught" },
-  { num: "40%", label: "reporting workload automated" }
+  { num: "100+", label: "students taught" }
 ];
 
 export const focusAreas: FocusArea[] = [
@@ -86,19 +89,19 @@ export const focusAreas: FocusArea[] = [
     icon: "brain",
     title: "AI & LLMs",
     description:
-      "LLM-powered pipelines, CLIP image detection, NLP for email intelligence, vision models for deepfake detection."
+      "LangGraph agents in production, knowledge-graph Q&A on Claude with graph-verified answers, fuzzy entity matching, CLIP image detection, NLP for email intelligence, vision models for deepfake detection."
   },
   {
     icon: "database",
     title: "Data & Databases",
     description:
-      "PostgreSQL, MongoDB, MySQL — schema design, query optimization, ingestion pipelines. TA for Columbia's database courses."
+      "PostgreSQL, AWS Neptune (openCypher), DynamoDB, MongoDB, MySQL — schema and graph data modelling, query optimization, ingestion pipelines. TA for Columbia's database courses."
   },
   {
     icon: "cloud",
     title: "Cloud & Infra",
     description:
-      "AWS (S3, EC2, RDS, SQS, SNS), GCP, Docker, Kubernetes, Jenkins — shipping and scaling real deployments."
+      "AWS (Bedrock, Neptune, DynamoDB, SQS, S3, EC2, RDS, CloudWatch, Secrets Manager), GCP, Docker, Kubernetes, Jenkins CI/CD — shipping, monitoring and scaling real deployments."
   }
 ];
 
@@ -106,35 +109,68 @@ export const techGroups: TechGroup[] = [
   {
     label: "languages",
     color: "blue",
-    items: ["Python", "TypeScript", "JavaScript", "Java", "C++", "C#"]
+    items: ["Python", "TypeScript", "JavaScript", "Java", "C", "C++", "C#"]
   },
   {
     label: "front-end",
     color: "purple",
-    items: ["React", "Next.js", "Angular", "TailwindCSS", "D3.js"]
+    items: ["React", "Next.js", "Angular", "RTK Query", "TailwindCSS", "D3.js", "Bootstrap"]
   },
   {
     label: "back-end",
     color: "teal",
-    items: ["Node.js", "FastAPI", "Flask", ".NET", "Express", "Firebase"]
+    items: ["FastAPI", "SQLAlchemy", "Node.js", "Express", "Flask", ".NET", "Firebase"]
+  },
+  {
+    label: "ai / data",
+    color: "blue",
+    items: ["LangGraph", "LLM Agents", "Claude", "AWS Bedrock", "AWS Neptune", "openCypher", "Fuzzy Matching"]
   },
   {
     label: "data / cloud",
     color: "orange",
-    items: ["PostgreSQL", "MongoDB", "SQL", "AWS", "GCP", "Docker", "Kubernetes"]
+    items: ["PostgreSQL", "MongoDB", "SQL", "AWS", "DynamoDB", "SQS", "CloudWatch", "GCP", "Docker", "Kubernetes", "Jenkins"]
   }
 ];
 
 export const timeline: TimelineEntry[] = [
   {
-    date: "2026 – Present",
+    date: "Aug 2026 – Present",
     badge: { label: "Current", type: "current" },
-    title: "Forward Deployment Consultant",
-    org: "EXL (ExlService.com, LLC) · Insurance · Band B2",
+    title: "Forward Deployment Consultant · Software Engineer, AI Platforms",
+    org: "EXL (ExlService.com, LLC) · Insurance · Band B2 · New Jersey",
     current: true,
     bullets: [
-      "Forward Deployment Consultant in EXL's Insurance business, embedding with clients to deploy AI-driven solutions.",
-      "Bridging engineering and delivery — translating full-stack and LLM capabilities into production for insurance workflows."
+      "Full-stack engineer on two AI-driven insurance intake platforms, owning features end to end across backend, frontend, AI agents, AWS infrastructure, CI/CD, security and data quality."
+    ],
+    sections: [
+      {
+        heading: "Risk Intake Platform — AI underwriting intake",
+        date: "Nov 2026 – Present",
+        bullets: [
+          "Owned carrier-backed Name Clearance & Producer Validation and the Knowledge Graph end to end, shipping {{10}} pull requests ({{~12.4K}} lines across 190 files).",
+          "Built name clearance with fuzzy matching, strength-ranked matches, “FEIN + name” labelling, brokerage-name fallback and full address parsing; every clearance card explains its score with one-click re-run.",
+          "Took the Knowledge Graph from a static mock-up to a live cross-submission feature built from human-reviewed data in PostgreSQL, so each broker or insured is one node across the whole book.",
+          "Designed an asynchronous AWS Neptune sync worker with queueing, retries, backoff and dead-letter state so submissions never block, plus backfill and re-sync scripts.",
+          "Built “Ask the graph”, a plain-English Q&A agent with follow-ups on Claude Haiku 5.5 via EXL's Exlerate AI Gateway — answers verified against the graph, rule-based fallback, {{59/59}} live test questions answered across 12 graphs.",
+          "Added underwriting signals (blockers, inferred links with evidence quotes, TIV, NAICS codes, Location IDs) and made large graphs usable with search, zoom, side panel and folded location groups.",
+          "Audited every saved graph to remove duplicate and misleading nodes — all {{14}} dev graphs pass an automated audit and match Neptune exactly.",
+          "Cut dashboard stalls from ~5 s to {{~80 ms}} and post-deploy first load from ~6 s to {{0.5 s}}; made submission pages {{2.5–5x}} and the Graph tab {{2.3x}} faster.",
+          "Wrote a client demo guide of openCypher queries and developer docs for Neptune access and the graph API."
+        ]
+      },
+      {
+        heading: "FNOL Claims Intake Platform — AI claims intake",
+        date: "Aug 2026 – Nov 2026",
+        bullets: [
+          "Largest single contributor ({{360}} merged commits); took the product from an in-memory prototype to a database-backed, queue-driven, monitored application with Compliance-approved security.",
+          "Built core LangGraph agents in the live pipeline: Validation, Orchestrator (AI-chosen next step with rule fallback), QA (automated extraction accuracy scoring) and Decision Support.",
+          "Scaled the platform on AWS with DynamoDB shared state, SQS multi-worker processing, dead-letter queues, retries and crash recovery; migrated storage to RDS PostgreSQL.",
+          "Built the Jenkins CI/CD pipeline (build, test, security scan, EC2 deploy, smoke tests) and fixed backend tests that had never run in CI.",
+          "Delivered security and governance for Compliance sign-off: encryption, session controls, consent and data-subject requests, legal holds, retention, append-only audit trail and fairness reports.",
+          "Added CloudWatch logging, metrics, alarms and automatic down detection; built the Next.js Claims Insights dashboard, live system status and AI quality reports."
+        ]
+      }
     ]
   },
   {
@@ -144,7 +180,8 @@ export const timeline: TimelineEntry[] = [
     org: "Okada & Company · New York, NY",
     bullets: [
       "Engineered a scalable real-estate platform in React — property management, broker collaboration, and workflow automation across {{1K+}} active listings.",
-      "Designed distributed intelligent agents automating broker-client workflows: email triage, calendar-driven showings, automated follow-ups — broker efficiency up {{20%}}.",
+      "Designed distributed intelligent agents automating broker-client workflows: email triage, calendar-driven showings, automated follow-ups.",
+      "Consolidated property, space and inquiry data into a centralized dashboard, cutting manual input and raising broker efficiency {{20%}}.",
       "Shipped kanban pipelines, voice-driven commands, and a PWA build for offline, mobile-first access."
     ]
   },
@@ -180,7 +217,8 @@ export const timeline: TimelineEntry[] = [
     org: "ARISE Lab, Columbia University",
     bullets: [
       "Curated and expanded the PrimeVal dataset benchmarking LLMs on vulnerable code translation.",
-      "Designed C-to-Rust translation workflows with LLMs to study migration toward memory-safe languages."
+      "Designed C-to-Rust translation workflows with LLMs to study migration toward memory-safe languages.",
+      "Ran experiments on the semantic understanding and reliability of LLM-based code translation for AI-assisted secure software development."
     ]
   },
   {
@@ -209,7 +247,8 @@ export const timeline: TimelineEntry[] = [
     title: "Software Developer Intern",
     org: "Tata Consultancy Services · Mumbai, IN",
     bullets: [
-      "Built scalable Spring Boot microservices; optimized MySQL/PostgreSQL persistence, cutting runtime {{10%}}."
+      "Built and maintained scalable Spring Boot microservices, improving the reliability and modularity of enterprise applications.",
+      "Optimized MySQL/PostgreSQL persistence and refactored core logic, cutting runtime {{10%}}."
     ]
   },
   {
@@ -218,7 +257,8 @@ export const timeline: TimelineEntry[] = [
     title: "Web Developer Intern",
     org: "Trikon Technologies · Noida, IN",
     bullets: [
-      "Rebuilt company site with React + Firebase — {{35%}} faster loads, {{20%}} longer mobile sessions."
+      "Rebuilt company site with React + Firebase — {{35%}} faster loads, {{20%}} longer mobile sessions.",
+      "Integrated Node.js REST APIs, improving information fetch speed {{30%}}."
     ]
   },
   {
@@ -226,7 +266,7 @@ export const timeline: TimelineEntry[] = [
     badge: { label: "Education", type: "edu" },
     title: "B.Tech Computer Science & Engineering",
     org: "Vellore Institute of Technology · GPA 3.99/4.0",
-    bullets: ["Special Achievers Award 2021."]
+    bullets: ["Courses: Database, Web Programming, Data Visualization.", "Special Achievers and Achievers Award 2021."]
   }
 ];
 
