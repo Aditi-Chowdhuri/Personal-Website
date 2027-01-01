@@ -69,6 +69,15 @@ export function GoogleScholarIcon({ size = 20 }: IconProps) {
   );
 }
 
+export function SparkleIcon({ size = 16, stroke = 1.8 }: IconProps) {
+  return (
+    <svg {...svgProps(size, stroke)} strokeLinejoin="round">
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+      <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+    </svg>
+  );
+}
+
 export function DownloadIcon({ size = 13, stroke = 2 }: IconProps) {
   return (
     <svg {...svgProps(size, stroke)}>

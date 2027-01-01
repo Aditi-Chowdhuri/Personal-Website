@@ -14,9 +14,10 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onNavigate: (tab: TabId) => void;
+  onAskAi: () => void;
 };
 
-function PaletteModal({ onClose, onNavigate }: Omit<Props, "open">) {
+function PaletteModal({ onClose, onNavigate, onAskAi }: Omit<Props, "open">) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -28,6 +29,7 @@ function PaletteModal({ onClose, onNavigate }: Omit<Props, "open">) {
       { icon: "<>", label: "Projects", hint: "projects.md", action: () => onNavigate("projects") },
       { icon: "¶", label: "Research", hint: "research.md", action: () => onNavigate("research") },
       { icon: "$_", label: "Terminal", hint: "terminal.sh", action: () => onNavigate("terminal") },
+      { icon: "✦", label: "Ask AI about Aditi", hint: "chat with her CV", action: onAskAi },
       { icon: "↓", label: "Download CV", hint: "Aditi_Chowdhuri_CV.pdf", action: downloadResume },
       { icon: "↗", label: "Open Resume", hint: "resume.pdf", action: () => window.open(resumeUrl(), "_blank") },
       { icon: "⌥", label: "GitHub", hint: "github.com/Aditi-Chowdhuri", action: () => window.open(profile.github, "_blank") },
@@ -35,7 +37,7 @@ function PaletteModal({ onClose, onNavigate }: Omit<Props, "open">) {
       { icon: "¶¶", label: "Google Scholar", hint: "scholar.google.com", action: () => window.open(profile.googleScholar, "_blank") },
       { icon: "✉", label: "Email", hint: profile.email, action: () => { location.href = `mailto:${profile.email}`; } }
     ],
-    [onNavigate]
+    [onNavigate, onAskAi]
   );
 
   const filtered = useMemo(() => {
@@ -110,13 +112,13 @@ function PaletteModal({ onClose, onNavigate }: Omit<Props, "open">) {
   );
 }
 
-export default function CommandPalette({ open, onClose, onNavigate }: Props) {
+export default function CommandPalette({ open, onClose, onNavigate, onAskAi }: Props) {
   return (
     <div
       className={`palette-overlay ${open ? "open" : ""}`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      {open && <PaletteModal onClose={onClose} onNavigate={onNavigate} />}
+      {open && <PaletteModal onClose={onClose} onNavigate={onNavigate} onAskAi={onAskAi} />}
     </div>
   );
 }

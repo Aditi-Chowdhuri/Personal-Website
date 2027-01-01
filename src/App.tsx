@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Terminal from "./components/Terminal";
+import ChatBot from "./components/ChatBot";
 import CommandPalette from "./components/CommandPalette";
 import {
   ArrowRightIcon,
@@ -401,6 +402,8 @@ function MobileHeader() {
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>(tabFromHash);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const openChat = useCallback(() => setChatOpen(true), []);
 
   const navigate = useCallback((tab: TabId) => {
     setActiveTab(tab);
@@ -632,7 +635,8 @@ export default function App() {
         </div>
       </div>
 
-      <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={navigate} />
+      <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={navigate} onAskAi={openChat} />
+      <ChatBot open={chatOpen} onOpenChange={setChatOpen} onNavigate={navigate} />
 
       <div className="status-bar">
         <div className="status-left">
