@@ -49,6 +49,36 @@ export function ScholarIcon({ size = 20, stroke = 1.8 }: IconProps) {
   );
 }
 
+// Open book: used for the Research tab and paper cards, so it never collides
+// with the Google Scholar brand mark used for the external profile link.
+export function BookIcon({ size = 20, stroke = 1.8 }: IconProps) {
+  return (
+    <svg {...svgProps(size, stroke)}>
+      <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+      <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+    </svg>
+  );
+}
+
+// Google Scholar brand mark (Simple Icons, CC0), for links to the Scholar profile.
+export function GoogleScholarIcon({ size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z" />
+    </svg>
+  );
+}
+
+export function DownloadIcon({ size = 13, stroke = 2 }: IconProps) {
+  return (
+    <svg {...svgProps(size, stroke)}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </svg>
+  );
+}
+
 export function TerminalIcon({ size = 12, stroke = 2 }: IconProps) {
   return (
     <svg {...svgProps(size, stroke)}>

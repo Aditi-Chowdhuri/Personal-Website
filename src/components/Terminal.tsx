@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { papers, profile, resumeUrl } from "../data/content";
+import { downloadResume, papers, profile, resumeUrl } from "../data/content";
 
 type TermLine = { text: string; cls: string };
 
@@ -21,6 +21,7 @@ function buildCommands(print: (text: string, cls?: string) => void) {
       ["papers", "list publications"],
       ["social", "show links"],
       ["open resume", "open resume PDF"],
+      ["download resume", "download resume PDF"],
       ["clear", "clear the terminal"],
       ["echo <text>", "echo text back"]
     ];
@@ -114,6 +115,11 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     setTimeout(() => window.open(resumeUrl(), "_blank"), 400);
   };
 
+  const cmdDownload = () => {
+    print(`Downloading ${profile.resumeDownloadName}...`, "teal");
+    setTimeout(downloadResume, 300);
+  };
+
   return {
     help: cmdHelp,
     whoami: cmdWhoami,
@@ -125,7 +131,9 @@ function buildCommands(print: (text: string, cls?: string) => void) {
     papers: cmdPapers,
     social: cmdSocial,
     "open resume": cmdResume,
-    "./open-resume": cmdResume
+    "./open-resume": cmdResume,
+    "download resume": cmdDownload,
+    "download cv": cmdDownload
   } as Record<string, () => void>;
 }
 
@@ -210,7 +218,7 @@ export default function Terminal({ active }: { active: boolean }) {
       const partial = value.toLowerCase();
       const names = [
         "help", "whoami", "cat about.txt", "cat experience.txt", "ls projects/",
-        "skills", "papers", "social", "open resume", "clear", "echo "
+        "skills", "papers", "social", "open resume", "download resume", "clear", "echo "
       ];
       const match = names.find((k) => k.startsWith(partial) && k !== partial);
       if (match) setValue(match);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { profile, resumeUrl } from "../data/content";
+import { downloadResume, profile, resumeUrl } from "../data/content";
 import { SearchIcon } from "./icons";
 import type { TabId } from "../App";
 
@@ -28,6 +28,7 @@ function PaletteModal({ onClose, onNavigate }: Omit<Props, "open">) {
       { icon: "<>", label: "Projects", hint: "projects.md", action: () => onNavigate("projects") },
       { icon: "¶", label: "Research", hint: "research.md", action: () => onNavigate("research") },
       { icon: "$_", label: "Terminal", hint: "terminal.sh", action: () => onNavigate("terminal") },
+      { icon: "↓", label: "Download CV", hint: "Aditi_Chowdhuri_CV.pdf", action: downloadResume },
       { icon: "↗", label: "Open Resume", hint: "resume.pdf", action: () => window.open(resumeUrl(), "_blank") },
       { icon: "⌥", label: "GitHub", hint: "github.com/Aditi-Chowdhuri", action: () => window.open(profile.github, "_blank") },
       { icon: "in", label: "LinkedIn", hint: "linkedin.com/in/aditi-chowdhuri", action: () => window.open(profile.linkedin, "_blank") },

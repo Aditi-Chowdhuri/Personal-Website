@@ -59,7 +59,9 @@ export const profile = {
   github: "https://github.com/Aditi-Chowdhuri",
   githubLabel: "github/Aditi-Chowdhuri",
   googleScholar: "https://scholar.google.com/citations?user=IFqewkgAAAAJ&hl=en&oi=ao",
-  resumeFile: "Aditi_CV.pdf"
+  resumeFile: "Aditi_CV.pdf",
+  // File name the browser saves the CV as when downloaded.
+  resumeDownloadName: "Aditi_Chowdhuri_CV.pdf"
 };
 
 // Bullets and prose support {{...}} to render a highlighted (token-kw) span.
@@ -273,6 +275,7 @@ export const timeline: TimelineEntry[] = [
 export const projects: Project[] = [
   {
     name: "Foodgasm",
+    href: "https://github.com/Aditi-Chowdhuri/Foodgasm",
     icon: "brain",
     badge: { label: "Featured", type: "current" },
     highlight: true,
@@ -287,6 +290,7 @@ export const projects: Project[] = [
   },
   {
     name: "Deepfake Detection with ViTs",
+    href: "https://github.com/Aditi-Chowdhuri/Vision-Transformers-for-Image-Forgery-and-Deepfake-Detection",
     icon: "shield",
     badge: { label: "Featured", type: "current" },
     highlight: true,
@@ -300,6 +304,7 @@ export const projects: Project[] = [
   },
   {
     name: "Tutor AI",
+    href: "https://github.com/Aditi-Chowdhuri/TutorAI",
     icon: "chart",
     description:
       "Real-time posture correction with PoseNet + TensorFlow in a React interface — analyzes body alignment and gives adaptive feedback.",
@@ -333,6 +338,7 @@ export const projects: Project[] = [
   },
   {
     name: "COVID-19 Tracker",
+    href: "https://github.com/Aditi-Chowdhuri/Covid-19",
     icon: "code",
     description:
       "Real-time SARS-CoV-2 progression tracker with interactive visualizations, built on React and Firebase.",
@@ -375,4 +381,14 @@ export const papers: Paper[] = [
 
 export function resumeUrl(): string {
   return `${import.meta.env.BASE_URL}${profile.resumeFile}`;
+}
+
+// Triggers a download of the CV (rather than opening it in a tab).
+export function downloadResume(): void {
+  const a = document.createElement("a");
+  a.href = resumeUrl();
+  a.download = profile.resumeDownloadName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }

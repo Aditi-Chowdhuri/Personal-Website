@@ -3,18 +3,20 @@ import Terminal from "./components/Terminal";
 import CommandPalette from "./components/CommandPalette";
 import {
   ArrowRightIcon,
+  BookIcon,
   BriefcaseIcon,
   CodeIcon,
+  DownloadIcon,
   ExternalIcon,
   FileIcon,
   FocusIcon,
   GitHubIcon,
+  GoogleScholarIcon,
   LinkedInIcon,
   MailIcon,
   PhoneIcon,
   PinIcon,
   ProjectIcon,
-  ScholarIcon,
   SearchIcon,
   TerminalIcon,
   UserIcon
@@ -39,7 +41,7 @@ const TABS: { id: TabId; label: string; icon: React.ReactElement }[] = [
   { id: "about", label: "about.md", icon: <UserIcon size={12} stroke={2} /> },
   { id: "experience", label: "experience.md", icon: <BriefcaseIcon size={12} stroke={2} /> },
   { id: "projects", label: "projects.md", icon: <CodeIcon size={12} stroke={2} /> },
-  { id: "research", label: "research.md", icon: <ScholarIcon size={12} stroke={2} /> },
+  { id: "research", label: "research.md", icon: <BookIcon size={12} stroke={2} /> },
   { id: "terminal", label: "terminal.sh", icon: <TerminalIcon /> }
 ];
 
@@ -108,6 +110,21 @@ function AboutPage() {
           <p key={i}>{hl(p)}</p>
         ))}
         <p className="muted-text">{aboutMuted}</p>
+      </div>
+
+      <div className="cta-row">
+        <a className="btn btn-primary" href={resumeUrl()} download={profile.resumeDownloadName}>
+          <DownloadIcon />
+          Download CV
+        </a>
+        <a className="btn" href={resumeUrl()} target="_blank" rel="noreferrer">
+          <FileIcon />
+          View CV
+        </a>
+        <a className="btn" href={`mailto:${profile.email}`}>
+          <MailIcon />
+          Email me
+        </a>
       </div>
 
       <div className="metrics-row">
@@ -282,7 +299,7 @@ function ResearchPage() {
         {papers.map((p) => (
           <div key={p.doi} className="project-card">
             <div className="project-card-header">
-              <ScholarIcon size={15} stroke={2} />
+              <BookIcon size={15} stroke={2} />
               <h3>{p.title}</h3>
               <a href={p.href} target="_blank" rel="noreferrer" className="project-link-icon">
                 <ExternalIcon />
@@ -340,12 +357,70 @@ function TreeFolder({ name, children }: { name: string; children: React.ReactNod
   );
 }
 
+const TAB_IDS = TABS.map((t) => t.id);
+
+// Each tab has its own URL hash (#experience, #projects, ...) so links can point at a tab.
+function tabFromHash(): TabId {
+  const id = window.location.hash.replace(/^#/, "") as TabId;
+  return TAB_IDS.includes(id) ? id : "about";
+}
+
+// Compact profile shown above the tabs on phones, where the sidebar is hidden.
+function MobileHeader() {
+  return (
+    <div className="mobile-header">
+      <Avatar />
+      <div className="mobile-header-text">
+        <div className="profile-name">{profile.name}</div>
+        <div className="mobile-header-role">
+          <span className="token-teal">{profile.roleAccent}</span> · Software Engineer, AI Platforms
+        </div>
+        <div className="mobile-header-links">
+          <a href={`mailto:${profile.email}`} aria-label="Email">
+            <MailIcon size={15} />
+          </a>
+          <a href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub">
+            <GitHubIcon size={15} />
+          </a>
+          <a href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+            <LinkedInIcon size={15} />
+          </a>
+          <a href={profile.googleScholar} target="_blank" rel="noreferrer" aria-label="Google Scholar">
+            <GoogleScholarIcon size={15} />
+          </a>
+          <a href={resumeUrl()} download={profile.resumeDownloadName} className="mobile-cv">
+            <DownloadIcon size={13} />
+            CV
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabId>("about");
+  const [activeTab, setActiveTab] = useState<TabId>(tabFromHash);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const navigate = useCallback((tab: TabId) => setActiveTab(tab), []);
+  const navigate = useCallback((tab: TabId) => {
+    setActiveTab(tab);
+    const hash = tab === "about" ? "" : `#${tab}`;
+    if (window.location.hash !== hash) {
+      history.pushState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
+    }
+  }, []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
+
+  // Browser Back/Forward and hand-edited hashes switch tabs too.
+  useEffect(() => {
+    const sync = () => setActiveTab(tabFromHash());
+    window.addEventListener("popstate", sync);
+    window.addEventListener("hashchange", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("hashchange", sync);
+    };
+  }, []);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -369,6 +444,7 @@ export default function App() {
             <button
               className={`activity-btn ${activeTab === "about" ? "active" : ""}`}
               title="About"
+              aria-label="About"
               onClick={() => navigate("about")}
             >
               <UserIcon />
@@ -376,6 +452,7 @@ export default function App() {
             <button
               className={`activity-btn ${activeTab === "experience" ? "active" : ""}`}
               title="Experience"
+              aria-label="Experience"
               onClick={() => navigate("experience")}
             >
               <BriefcaseIcon />
@@ -383,6 +460,7 @@ export default function App() {
             <button
               className={`activity-btn ${activeTab === "projects" ? "active" : ""}`}
               title="Projects"
+              aria-label="Projects"
               onClick={() => navigate("projects")}
             >
               <CodeIcon />
@@ -390,20 +468,24 @@ export default function App() {
             <button
               className={`activity-btn ${activeTab === "research" ? "active" : ""}`}
               title="Research"
+              aria-label="Research"
               onClick={() => navigate("research")}
             >
-              <ScholarIcon size={22} />
+              <BookIcon size={22} />
             </button>
           </div>
           <div className="activity-bottom">
-            <a href={profile.github} target="_blank" rel="noreferrer" className="activity-btn" title="GitHub">
+            <a href={profile.github} target="_blank" rel="noreferrer" className="activity-btn" title="GitHub" aria-label="GitHub">
               <GitHubIcon />
             </a>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer" className="activity-btn" title="LinkedIn">
+            <a href={profile.linkedin} target="_blank" rel="noreferrer" className="activity-btn" title="LinkedIn" aria-label="LinkedIn">
               <LinkedInIcon />
             </a>
-            <a href={profile.googleScholar} target="_blank" rel="noreferrer" className="activity-btn" title="Google Scholar">
-              <ScholarIcon />
+            <a href={profile.googleScholar} target="_blank" rel="noreferrer" className="activity-btn" title="Google Scholar" aria-label="Google Scholar">
+              <GoogleScholarIcon size={19} />
+            </a>
+            <a href={resumeUrl()} download={profile.resumeDownloadName} className="activity-btn" title="Download CV" aria-label="Download CV">
+              <DownloadIcon size={20} stroke={1.8} />
             </a>
           </div>
         </div>
@@ -470,7 +552,7 @@ export default function App() {
                 </li>
                 <li className="tree-item file">
                   <span className="tree-icon">
-                    <ScholarIcon size={13} stroke={2} />
+                    <GoogleScholarIcon size={13} />
                   </span>
                   <a href={profile.googleScholar} target="_blank" rel="noreferrer">
                     google-scholar
@@ -483,6 +565,15 @@ export default function App() {
                   <a href={resumeUrl()} target="_blank" rel="noreferrer">
                     resume.pdf
                   </a>
+                  <a
+                    href={resumeUrl()}
+                    download={profile.resumeDownloadName}
+                    className="tree-action"
+                    title="Download CV"
+                    aria-label="Download CV"
+                  >
+                    <DownloadIcon size={12} />
+                  </a>
                 </li>
               </ul>
             </TreeFolder>
@@ -490,6 +581,7 @@ export default function App() {
         </aside>
 
         <div className="editor-area">
+          <MobileHeader />
           <div className="tab-bar">
             {TABS.map((tab) => (
               <button
@@ -497,8 +589,11 @@ export default function App() {
                 className={`editor-tab ${tab.id === "terminal" ? "tab-terminal" : ""} ${activeTab === tab.id ? "active" : ""}`}
                 onClick={() => navigate(tab.id)}
               >
-                {tab.icon}
-                {tab.label}
+                <span className="tab-icon">{tab.icon}</span>
+                <span>
+                  {tab.label.split(".")[0]}
+                  <span className="tab-ext">.{tab.label.split(".")[1]}</span>
+                </span>
               </button>
             ))}
             <div className="tab-spacer" />
@@ -545,7 +640,8 @@ export default function App() {
             <GitHubIcon size={11} />
             main
           </span>
-          <span className="status-item">EXL · Forward Deployment Consultant · Software Engineer, AI Platforms</span>
+          <span className="status-item status-long">EXL · Forward Deployment Consultant · Software Engineer, AI Platforms</span>
+          <span className="status-item status-short">EXL · AI Platforms</span>
         </div>
         <div className="status-right">
           <span className="status-item">React · Python · LLMs</span>
