@@ -297,7 +297,7 @@ export const projects: Project[] = [
     badge: { label: "New", type: "research" },
     highlight: true,
     description:
-      "The assistant on this site: retrieval-augmented Q&A over my CV with hybrid BM25 + bge-small embedding search, a vector index built at deploy time, grounding guards, and an open-source LLM (Qwen2.5 1.5B) running in the browser on WebGPU, with no server.",
+      "The assistant on this site: retrieval-augmented Q&A over my CV with hybrid BM25 + bge-small embedding search, a vector index built at deploy time, grounding guards, and an open-source LLM (Qwen2.5, sized to the visitor's GPU) running in the browser on WebGPU, with no server. An eval of 60+ recruiter questions gates every deploy.",
     tags: [
       { label: "RAG", color: "blue" },
       { label: "WebLLM", color: "purple" },

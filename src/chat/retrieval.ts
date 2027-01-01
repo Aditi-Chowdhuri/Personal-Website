@@ -67,6 +67,8 @@ const SYNONYMS: Record<string, string[]> = {
   optimize: ["optimized", "faster", "cut", "performance"],
   rag: ["rag", "retrieval", "retrieval-augmented", "grounding"],
   retrieval: ["retrieval", "rag", "search"],
+  database: ["database", "postgresql", "mongodb", "dynamodb"],
+  databases: ["database", "postgresql", "mongodb", "dynamodb"],
   industry: ["industries", "domain"],
   industries: ["industries", "domain"],
   domain: ["industries", "domain"],

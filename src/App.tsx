@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Terminal from "./components/Terminal";
 import ChatBot from "./components/ChatBot";
 import CommandPalette from "./components/CommandPalette";
 import { DocButtons, DocMenu, DocTreeItems } from "./components/DocLinks";
+import { projectQuestion, roleQuestion } from "./chat/prompts";
 import {
   ArrowRightIcon,
   BookIcon,
@@ -19,6 +20,7 @@ import {
   PinIcon,
   ProjectIcon,
   SearchIcon,
+  SparkleIcon,
   TerminalIcon,
   UserIcon
 } from "./components/icons";
@@ -38,6 +40,19 @@ import {
 } from "./data/content";
 
 export type TabId = "about" | "experience" | "projects" | "research" | "terminal";
+
+// Lets cards open the chat with a question about themselves.
+const AskContext = createContext<(question: string) => void>(() => {});
+
+function AskButton({ question, label }: { question: string; label: string }) {
+  const ask = useContext(AskContext);
+  return (
+    <button className="ask-btn" onClick={() => ask(question)} title={question} aria-label={`Ask the assistant: ${question}`}>
+      <SparkleIcon size={11} />
+      <span>{label}</span>
+    </button>
+  );
+}
 
 const TABS: { id: TabId; label: string; icon: React.ReactElement }[] = [
   { id: "about", label: "about.md", icon: <UserIcon size={12} stroke={2} /> },
@@ -88,7 +103,14 @@ function LineNumbers({ contentRef, active }: { contentRef: React.RefObject<HTMLD
 function EditorPage({ id, active, children }: { id: TabId; active: boolean; children: React.ReactNode }) {
   const contentRef = useRef<HTMLDivElement>(null);
   return (
-    <article className={`page ${active ? "active" : ""}`} data-page={id}>
+    <article
+      className={`page ${active ? "active" : ""}`}
+      data-page={id}
+      id={`panel-${id}`}
+      role="tabpanel"
+      aria-labelledby={`tab-${id}`}
+      hidden={!active}
+    >
       <LineNumbers contentRef={contentRef} active={active} />
       <div className="page-content" ref={contentRef}>
         {children}
@@ -196,6 +218,7 @@ function ExperiencePage({ active }: { active: boolean }) {
               <div className="tl-meta">
                 <span className="tl-date">{item.date}</span>
                 <span className={`tl-badge badge-${item.badge.type}`}>{item.badge.label}</span>
+                <AskButton question={roleQuestion(item)} label="Ask" />
               </div>
               <h3 className="tl-title">{item.title}</h3>
               <p className="tl-org">{item.org}</p>
@@ -240,8 +263,16 @@ function ProjectsPage() {
               <ProjectIcon name={p.icon} />
               <h3>{p.name}</h3>
               {p.badge && <span className={`tl-badge badge-${p.badge.type}`}>{p.badge.label}</span>}
+              <AskButton question={projectQuestion(p)} label="Ask" />
               {p.href && (
-                <a href={p.href} target="_blank" rel="noreferrer" className="project-link-icon">
+                <a
+                  href={p.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="project-link-icon"
+                  aria-label={`${p.name} source code on GitHub`}
+                  title="View on GitHub"
+                >
                   <ExternalIcon />
                 </a>
               )}
@@ -296,7 +327,14 @@ function ResearchPage() {
             <div className="project-card-header">
               <BookIcon size={15} stroke={2} />
               <h3>{p.title}</h3>
-              <a href={p.href} target="_blank" rel="noreferrer" className="project-link-icon">
+              <a
+                href={p.href}
+                target="_blank"
+                rel="noreferrer"
+                className="project-link-icon"
+                aria-label={`Read the paper: ${p.title}`}
+                title="Read the paper"
+              >
                 <ExternalIcon />
               </a>
             </div>
@@ -403,6 +441,12 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const openChat = useCallback(() => setChatOpen(true), []);
+  // A question sent from an "Ask" button; the counter makes repeat clicks count.
+  const [chatPrompt, setChatPrompt] = useState<{ text: string; n: number } | null>(null);
+  const askAbout = useCallback((text: string) => {
+    setChatPrompt((p) => ({ text, n: (p?.n ?? 0) + 1 }));
+    setChatOpen(true);
+  }, []);
 
   const navigate = useCallback((tab: TabId) => {
     setActiveTab(tab);
@@ -439,9 +483,9 @@ export default function App() {
   const breadcrumbLabel = activeTab === "terminal" ? "terminal.sh" : `${activeTab}.md`;
 
   return (
-    <>
+    <AskContext.Provider value={askAbout}>
       <div className="app">
-        <div className="activity-bar">
+        <nav className="activity-bar" aria-label="Main">
           <div className="activity-top">
             <button
               className={`activity-btn ${activeTab === "about" ? "active" : ""}`}
@@ -488,7 +532,7 @@ export default function App() {
             </a>
             <DocMenu />
           </div>
-        </div>
+        </nav>
 
         <aside className="sidebar">
           <div className="sidebar-title">EXPLORER</div>
@@ -566,10 +610,14 @@ export default function App() {
 
         <div className="editor-area">
           <MobileHeader />
-          <div className="tab-bar">
+          <div className="tab-bar" role="tablist" aria-label="Portfolio sections">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
+                id={`tab-${tab.id}`}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                aria-controls={`panel-${tab.id}`}
                 className={`editor-tab ${tab.id === "terminal" ? "tab-terminal" : ""} ${activeTab === tab.id ? "active" : ""}`}
                 onClick={() => navigate(tab.id)}
               >
@@ -593,7 +641,7 @@ export default function App() {
             <span className="bc-current">{breadcrumbLabel}</span>
           </div>
 
-          <div className="editor-content">
+          <main className="editor-content">
             <EditorPage id="about" active={activeTab === "about"}>
               <AboutPage />
             </EditorPage>
@@ -609,15 +657,22 @@ export default function App() {
             <EditorPage id="research" active={activeTab === "research"}>
               <ResearchPage />
             </EditorPage>
-            <article className={`page page-terminal ${activeTab === "terminal" ? "active" : ""}`} data-page="terminal">
+            <article
+              className={`page page-terminal ${activeTab === "terminal" ? "active" : ""}`}
+              data-page="terminal"
+              id="panel-terminal"
+              role="tabpanel"
+              aria-labelledby="tab-terminal"
+              hidden={activeTab !== "terminal"}
+            >
               <Terminal active={activeTab === "terminal"} />
             </article>
-          </div>
+          </main>
         </div>
       </div>
 
       <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={navigate} onAskAi={openChat} />
-      <ChatBot open={chatOpen} onOpenChange={setChatOpen} onNavigate={navigate} />
+      <ChatBot open={chatOpen} onOpenChange={setChatOpen} onNavigate={navigate} prompt={chatPrompt} />
 
       <div className="status-bar">
         <div className="status-left">
@@ -633,6 +688,6 @@ export default function App() {
           <span className="status-item">{profile.location}</span>
         </div>
       </div>
-    </>
+    </AskContext.Provider>
   );
 }

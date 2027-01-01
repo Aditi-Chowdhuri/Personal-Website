@@ -139,9 +139,21 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onNavigate: (tab: TabId) => void;
+  /** A question sent from an "Ask" button on a card; `n` changes on every click. */
+  prompt?: { text: string; n: number } | null;
 };
 
-export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
+type NetInfo = { saveData?: boolean; effectiveType?: string };
+
+// Phones and data-saver or slow connections skip the ~35 MB semantic search model:
+// keyword search alone gets 39/40 of the recruiter eval questions right.
+function dataSaver(): boolean {
+  const c = (navigator as unknown as { connection?: NetInfo }).connection;
+  return !!c?.saveData || /2g|3g/.test(c?.effectiveType ?? "") || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+}
+
+export default function ChatBot({ open, onOpenChange, onNavigate, prompt }: Props) {
+  const [lite] = useState(dataSaver);
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -216,11 +228,11 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
     if (!open) return;
     const r = getRetriever();
     r.onStatus = (s) => setSearchReady(s === "ready");
-    r.warmUp();
+    if (!lite) r.warmUp();
     if (ai === "off" && localStorage.getItem(AI_PREF_KEY) === "1") void enableAi();
     const t = setTimeout(() => inputRef.current?.focus(), 50);
     return () => clearTimeout(t);
-  }, [open, ai, enableAi]);
+  }, [open, ai, enableAi, lite]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -235,7 +247,11 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
 
   async function ask(question: string) {
     question = question.trim();
-    if (!question || busy) return;
+    if (!question) return;
+    if (busy) {
+      setInput(question); // still answering: leave it ready to send
+      return;
+    }
     setInput("");
     setBusy(true);
 
@@ -314,8 +330,19 @@ export default function ChatBot({ open, onOpenChange, onNavigate }: Props) {
     }
   }
 
+  // Questions from "Ask" buttons on cards. A ref keeps the effect on the latest ask().
+  const askRef = useRef(ask);
+  useEffect(() => {
+    askRef.current = ask;
+  });
+  useEffect(() => {
+    if (prompt) void askRef.current(prompt.text);
+  }, [prompt]);
+
   const modeLabel =
-    ai === "ready" ? `AI answers · ${MODELS[tier].label} on your device` : `Quick answers · ${searchReady ? "semantic + keyword" : "keyword"} search`;
+    ai === "ready"
+      ? `AI answers · ${MODELS[tier].label} on your device`
+      : `Quick answers · ${searchReady ? "semantic + keyword search" : lite ? "keyword search (data saver)" : "keyword search"}`;
 
   return (
     <>

@@ -10,6 +10,8 @@ import { EMBED_DTYPE, EMBED_MODEL, INDEX_FILE } from "../src/chat/config";
 import { answerIntent } from "../src/chat/intents";
 import { buildChunks, embedText, indexHash } from "../src/chat/knowledge";
 import { HybridSearch, tokenize } from "../src/chat/retrieval";
+import { projectQuestion, roleQuestion } from "../src/chat/prompts";
+import { projects, timeline } from "../src/data/content";
 
 type Case =
   | { q: string; intent: string } // must be answered by this deterministic intent
@@ -95,6 +97,13 @@ const CASES: Case[] = [
   { q: "Has she used Elixir?", notInCv: true }
 ];
 
+// Every "Ask" button on a role or project card must retrieve that card.
+const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+CASES.push(
+  ...timeline.map((t) => ({ q: roleQuestion(t), expect: new RegExp(`^${escapeRe(t.org.split(" · ")[0])}( ·|$)`) })),
+  ...projects.map((p) => ({ q: projectQuestion(p), expect: new RegExp(`^Project · ${escapeRe(p.name)}$`) }))
+);
+
 async function loadVectors(search: HybridSearch, fx: FeatureExtractionPipeline) {
   const texts = search.chunks.map(embedText);
   try {
@@ -150,7 +159,7 @@ async function main() {
     }
     retN++;
     const t = await fx([HybridSearch.queryText(c.q)], { pooling: "cls", normalize: true });
-    const hits = search.rank(c.q, (t.data as Float32Array).slice(), 6);
+    const hits = search.rank(c.q, process.env.KEYWORD_ONLY ? null : (t.data as Float32Array).slice(), 6);
     const pos = hits.slice(0, 4).findIndex((h) => c.expect.test(h.chunk.title));
     if (pos >= 0) {
       hit++;
@@ -164,8 +173,10 @@ async function main() {
   console.log(`Intent routing : ${pct(intentOk, intentN)}`);
   console.log(`Retrieval hit@4: ${pct(hit, retN)}   MRR: ${(retN ? rr / retN : 0).toFixed(2)}`);
   console.log(`Not-in-CV      : ${pct(nicOk, nicN)}`);
-  if (fails.length) console.log(`\nFailures:\n  ${fails.join("\n  ")}`);
-  else console.log("\nAll cases passed.");
+  if (fails.length) {
+    console.log(`\nFailures:\n  ${fails.join("\n  ")}`);
+    process.exitCode = 1; // fails the deploy in CI
+  } else console.log("\nAll cases passed.");
 }
 
 main();
